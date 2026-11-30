@@ -10,7 +10,6 @@ Este documento describe la mejora al formulario **Línea de Crédito** en Prefer
 
 ## Referencias
 
-- [SO-2264: Ajustar formulario de líneas de crédito: mora opcional y mensaje de código duplicado](https://softwaresamm.atlassian.net/browse/SO-2264)
 - [SO-2265: Ajustar búsqueda de asociados por número de documento y tipo de documento como lista](https://softwaresamm.atlassian.net/browse/SO-2265)
 - [SO-2266: Impedir valores negativos en los campos numéricos de SAFE](https://softwaresamm.atlassian.net/browse/SO-2266)
 
