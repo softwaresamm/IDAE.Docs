@@ -1,6 +1,6 @@
 ---
 sidebar_position: 3
-release_version: "0.15.0"
+release_version: "0.14.0"
 release_module: "SAFE"
 ---
 
@@ -11,23 +11,21 @@ Este documento describe cómo crear un crédito desde SAFE web, cómo se proyect
 ## Referencias
 
 - [SO-2267: Crear créditos con proyección de cuotas y cambiar su estado en SAFE web](https://softwaresamm.atlassian.net/browse/SO-2267)
-- [SO-2263: Migrar las cuotas de los créditos y mostrarlas en el detalle del crédito](https://softwaresamm.atlassian.net/browse/SO-2263)
-- [SO-2258: Migración de créditos, líneas de crédito y catálogos](https://softwaresamm.atlassian.net/browse/SO-2258)
 
 ## Información de Versiones
 
 ### Versión de Lanzamiento
 
-:::info **v0.15.0**
+:::info **FEB V.0.14.0**
 :::
 
 ### Versiones Requeridas
 
 | Aplicación       | Versión Mínima | Descripción                                                                                                   |
 | ---------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| SAFE FrontendWeb | >= 0.15.0      | Pantalla **Nuevo crédito** y acción **Cambiar estado** en la lista de créditos                                |
-| SAFE Backend     | >= 0.15.0      | Endpoints de proyección, creación y cambio de estado del crédito                                              |
-| SAFE DB Objects  | >= 0.15.0      | Columna `cre.loan.id_paymentType`, tabla `cre.loanParameter`, SP `cre.loanParameter_next_code` y migración 33 |
+| SAFE FrontendWeb | >= 0.14.0      | Pantalla **Nuevo crédito** y acción **Cambiar estado** en la lista de créditos                                |
+| SAFE Backend     | >= 0.14.0      | Endpoints de proyección, creación y cambio de estado del crédito                                              |
+| SAFE DB Objects  | >= 0.14.0      | Columna `cre.loan.id_paymentType`, tabla `cre.loanParameter`, SP `cre.loanParameter_next_code` y migración 33 |
 
 ## Requisitos Previos
 
@@ -206,6 +204,10 @@ En la lista de créditos, en **Acciones**, haga clic en **Cambiar estado** y sel
 Por ahora se permite pasar de cualquier estado a cualquier otro, y lo puede hacer cualquier usuario con acceso al módulo. El flujo de estados con reglas se definirá en otro requerimiento. Cambiar el estado no modifica montos, saldos ni cuotas, y no genera movimientos ni descuentos.
 :::
 
+## Video
+
+- [Video: Crear créditos con proyección de cuotas y cambiar su estado en SAFE web](https://www.youtube.com/watch?v=qyW9MC4U44I)
+
 ## Casos Especiales
 
 :::note Comportamientos Predefinidos
@@ -261,3 +263,62 @@ Verifique que:
 
 - El plazo sea múltiplo de 6 (6, 12, 18, 24…).
 - El plazo no supere el plazo máximo de la línea elegida.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Acceso a la plataforma y al formulario Nuevo crédito
+
+**Precondiciones:** Usuario autorizado con acceso al módulo de Créditos.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Validar el acceso a la plataforma con un usuario autorizado | **La plataforma carga correctamente**, sin presentar errores de autenticación ni de navegación |
+| 2 | Verificar el ingreso al formulario de administración de créditos | El formulario de Créditos carga correctamente y permite consultar las opciones disponibles |
+| 3 | Verificar que se carguen los créditos que se encuentran creados en la plataforma | La grilla muestra correctamente los créditos registrados, con su información correspondiente |
+| 4 | Seleccionar el botón **Nuevo crédito** y verificar la carga del formulario | El formulario de creación de créditos se muestra correctamente con los campos y opciones configurados |
+
+### Escenario 2: Proyección de cuotas
+
+**Criterio de aceptación:** Como analista de crédito, debería poder proyectar las cuotas de un crédito mensual, con primas o mixto antes de guardarlo, para revisar capital, interés y saldo de cada cuota. El saldo final debe quedar en 0.
+
+**Precondiciones:** Formulario Nuevo crédito abierto y líneas de crédito configuradas.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Seleccionar el botón Asociados y realizar búsquedas utilizando el número de cédula o el nombre del asociado | El sistema permite buscar por ambos criterios y muestra los resultados que coinciden con la información ingresada |
+| 2 | En el campo Forma de pago, seleccionar la opción Mensual y primas y posteriormente seleccionar otras formas de pago | Al seleccionar Mensual y primas, se visualiza el campo Valor monto primas. Al seleccionar otra forma de pago, el campo desaparece |
+| 3 | Seleccionar la forma de pago Mensual y primas, diligenciar el valor del campo Valor monto primas y cambiar a otra forma de pago | El campo Valor monto primas desaparece al cambiar la forma de pago y no se presenta información residual que afecte el registro |
+| 4 | Diligenciar los valores requeridos para la creación del crédito | Una vez completados los campos necesarios, se habilita el botón **Proyección de cuotas** |
+| 5 | Intentar generar la proyección de cuotas sin diligenciar los campos necesarios para el cálculo | El sistema no permite generar la proyección y señala la información pendiente de diligenciar |
+| 6 | Seleccionar el botón Proyección de cuotas y verificar el cálculo de acuerdo con la tasa de interés y el monto del crédito | **El sistema genera correctamente la proyección de cuotas**, teniendo en cuenta la tasa de interés y el monto ingresado |
+| 7 | Verificar la información presentada en la tabla después de generar la proyección | La tabla muestra correctamente el número de cuotas, las fechas de pago, el capital, los intereses, el seguro, el total de la cuota, el saldo de capital y el estado |
+
+### Escenario 3: Creación del crédito a partir de la proyección
+
+**Criterio de aceptación:** Como analista de crédito, debería poder crear el crédito solo a partir de una proyección vigente, para que quede en estado REGISTRADA con su código AAMM-NNNN y todas sus cuotas.
+
+**Precondiciones:** Proyección de cuotas generada.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Generar la proyección de cuotas y verificar el estado del botón Crear crédito | Una vez generada correctamente la proyección, se habilita el botón **Crear crédito** |
+| 2 | Seleccionar el botón Crear crédito y confirmar la operación | **El sistema crea correctamente el crédito** y muestra un mensaje de confirmación con el código del crédito generado y su respectiva proyección de cuotas |
+| 3 | Consultar la grilla de créditos después de crear un nuevo registro | El crédito creado aparece correctamente en la grilla, con la información correspondiente |
+| 4 | Seleccionar un crédito registrado y consultar su información detallada | El sistema muestra correctamente la información adicional del crédito y la proyección de cuotas asociada |
+| 5 | Crear un crédito con su respectiva proyección, salir del formulario y consultar nuevamente el registro | La información del crédito y la proyección de cuotas se conservan y se visualizan correctamente |
+| 6 | Consultar el detalle de un crédito creado y comparar los valores de las cuotas con la proyección generada durante su creación | Los valores de capital, intereses, seguro, total de la cuota, saldo de capital y fechas de pago **corresponden a la proyección registrada** |
+
+### Escenario 4: Cambio de estado del crédito
+
+**Criterio de aceptación:** Como analista de crédito, debería poder cambiar el estado de un crédito desde la lista de créditos, para reflejar su avance. Rechazar exige un motivo y aprobar guarda la fecha de aprobación.
+
+**Precondiciones:** Créditos registrados en la grilla.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Seleccionar un registro de la grilla y verificar que se permita realizar el cambio de estado del crédito | El sistema permite seleccionar el crédito y acceder a la opción para modificar su estado |
+| 2 | Realizar el cambio de estado de un crédito seleccionado y confirmar la operación | **El sistema actualiza correctamente el estado del crédito** y refleja el cambio en la información del registro |
