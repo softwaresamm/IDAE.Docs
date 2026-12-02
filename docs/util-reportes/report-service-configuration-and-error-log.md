@@ -22,12 +22,14 @@ Este documento describe cómo habilitar y usar el módulo de **Configuración** 
 
 ### Versiones Requeridas
 
-| Aplicación           | Versión Mínima | Descripción                                                    |
-| -------------------- | -------------- | -------------------------------------------------------------- |
-| REPORT SERVICES      | >= 0.6.0       | Utilitario de Reportes (`sr_web` y `sr_api`)                   |
-| SAMMAPI              | >= 1.2.35.2    | Expone los permisos por `api/util/mobsp`                       |
-| BASE DE DATOS SAMM   | Scripts SO-2260 | Acciones de permiso y procedimiento `_reportservice_permissions` |
-| BASE DE DATOS REPORTES | Script `rep_registroError` | Tabla de la bitácora de errores                     |
+| Aplicación      | Versión Mínima | Descripción                                  |
+| --------------- | -------------- | -------------------------------------------- |
+| REPORT SERVICES | >= 0.6.0       | Utilitario de Reportes (`sr_web` y `sr_api`) |
+| SAMMAPI         | >= 1.2.36.0    | API principal                                |
+| SAMM LOGICA     | >= 5.6.28.0    | Lógica de negocio                            |
+| CAPADATOS       | >= 2.1.23.0    | Capa de acceso a datos                       |
+| SAMCORE         | >= 2.0.31.0    | Core del sistema                             |
+| BASE DE DATOS   | >= C2.1.23.0   | Base de datos                                |
 
 ## Requisitos Previos
 
@@ -179,6 +181,10 @@ Seleccione el reporte y abra la pestaña **Filtros**. Cada filtro corresponde a 
 
 En **Configuración → Errores** se listan, del más reciente al más antiguo, las fallas de generación de reportes y formatos, y cualquier error 500 del API. Se puede filtrar por rango de fechas y por código de referencia o texto del mensaje. **Ver detalle** muestra el reporte, el usuario, el estado HTTP, la ruta, el mensaje y el **detalle técnico** (respuesta de SSRS y traza). Desde ahí el detalle se puede **Copiar** o **Descargar** como `error-<código>.txt`.
 
+## Video
+
+- [Video: Gestionar errores de formatos y configurar categorías, reportes y filtros en Report Services](https://www.youtube.com/watch?v=wRRv5TGl6NE)
+
 ## Casos Especiales
 
 :::note Comportamientos Predefinidos
@@ -242,3 +248,110 @@ Confirme que:
 - El formato está marcado como **Es formato de impresión**.
 
 Para la estructura de las tablas involucradas, vea el [Diccionario de datos de Report Services](./database/index.md).
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Acceso a la plataforma y al módulo de configuración
+
+**Precondiciones:** Usuario con los permisos del árbol Avanzados → Reportes → Categorías → Reportes.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Validar el ingreso a la plataforma web | La plataforma carga correctamente, mostrando la pantalla principal sin errores de carga, bloqueos o mensajes de fallo |
+| 2 | Validar la visualización de las categorías de reportes disponibles | Las categorías de reportes se visualizan completas, ordenadas y disponibles para selección sin errores |
+| 3 | Verificar que el usuario tenga asignados los permisos correspondientes en el árbol: Avanzados → Reportes → Categorías → Reportes | El sistema reconoce los permisos asignados al usuario y habilita las funcionalidades correspondientes |
+| 4 | Ingresar a la plataforma de reportes de servicios con un usuario que tenga los permisos correspondientes | El sistema muestra en la parte inferior el icono de engranaje y permite visualizar la opción de configuración |
+| 5 | Seleccionar el icono de engranaje para ingresar a la configuración | El sistema carga correctamente el formulario de configuración, sin presentar errores |
+| 6 | Verificar la visualización de las pestañas Categorías, Reportes y Errores | El formulario muestra correctamente las tres pestañas y permite acceder a ellas según los permisos asignados |
+| 7 | Ingresar a las pestañas Categorías y Reportes y verificar las opciones disponibles | El sistema muestra correctamente las funcionalidades y acciones habilitadas de acuerdo con los permisos del usuario |
+
+### Escenario 2: Mensaje y código de referencia ante un error de generación
+
+**Criterio de aceptación:** Como usuario debería ver un mensaje comprensible con un código de referencia cuando un formato no se genere, en lugar del error 500, para reportar la falla sin exponer información técnica.
+
+**Precondiciones:** Formato que presente un error durante su procesamiento.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Intentar generar un formato desde Report Services que presente un error durante su procesamiento | El sistema muestra un mensaje comprensible para el usuario, sin presentar el error HTTP 500 ni información técnica del servidor |
+| 2 | Provocar una falla durante la generación de un formato y verificar el código de referencia presentado | El sistema genera y muestra un código de referencia único que permite identificar la falla registrada en la bitácora |
+
+### Escenario 3: Bitácora de errores
+
+**Criterio de aceptación:** Como soporte debería buscar el error por código o fecha en Configuración → Errores, ver el detalle técnico de SSRS y copiarlo o descargarlo, para diagnosticar sin entrar al servidor.
+
+**Precondiciones:** Perfil con el permiso `verErrores` y fallas de generación registradas.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Provocar una falla y consultar la bitácora utilizando el código de referencia mostrado al usuario | El sistema permite localizar el registro correspondiente y muestra el detalle técnico asociado a la falla |
+| 2 | Provocar una falla durante la generación de un formato y consultar la bitácora de errores | El sistema registra la falla con su información técnica, fecha y código de referencia correspondiente |
+| 3 | Generar un formato que provoque una falla en el servicio SSRS | El sistema registra el detalle técnico del error generado por SSRS y permite consultarlo desde Report Services |
+| 4 | Ingresar a Configuración → Errores con un perfil que tenga asignado el permiso `verErrores` | El sistema permite acceder al módulo y visualizar la bitácora de errores registrados |
+| 5 | Ingresar un código de referencia existente en el buscador de la bitácora | El sistema muestra el registro correspondiente al código consultado y su detalle técnico |
+| 6 | Consultar la bitácora utilizando una fecha en la que se hayan registrado errores | El sistema muestra los errores registrados en la fecha seleccionada |
+| 7 | Ingresar un código de referencia que no exista en la bitácora | El sistema no presenta registros coincidentes e informa que no se encontraron resultados |
+| 8 | Seleccionar un registro de la bitácora para consultar su detalle | El sistema muestra la información técnica asociada a la falla, incluyendo el detalle del error generado por SSRS cuando corresponda |
+| 9 | Consultar un registro de la bitácora y utilizar la opción para copiar su detalle técnico | El sistema copia correctamente el contenido del error y permite pegarlo en otra aplicación sin perder la información |
+| 10 | Consultar la bitácora y utilizar la opción de descarga de la información del error | El sistema genera y descarga el archivo correspondiente con la información técnica del registro seleccionado o los registros consultados, según el alcance definido |
+
+### Escenario 4: Administración de categorías, reportes y filtros
+
+**Criterio de aceptación:** Como administrador debería ver en un árbol las categorías con sus reportes, y crear, editar o eliminar categorías (solo vacías), reportes y filtros, para mantener el catálogo sin usar SAMM legacy.
+
+**Precondiciones:** Perfil autorizado para consultar y administrar categorías, reportes y filtros.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Ingresar al módulo de configuración con un perfil autorizado para consultar las categorías y reportes | El sistema muestra el árbol jerárquico con las categorías y los reportes asociados a cada una |
+| 2 | Ingresar al módulo de configuración y registrar una nueva categoría con la información requerida | El sistema permite crear la categoría y la muestra en el árbol de configuración |
+| 3 | Intentar crear una categoría omitiendo los campos definidos como obligatorios | El sistema valida la información y evita guardar la categoría mientras no se completen los campos obligatorios |
+| 4 | Seleccionar una categoría existente, modificar su información y guardar los cambios | El sistema actualiza la información de la categoría y refleja los cambios en el árbol de configuración |
+| 5 | Seleccionar una categoría que no tenga reportes asociados y ejecutar la acción de eliminar | El sistema permite eliminar la categoría y esta deja de visualizarse en el árbol |
+| 6 | Intentar eliminar una categoría que tenga uno o varios reportes asociados | El sistema impide eliminar la categoría mientras tenga reportes asociados y presenta un mensaje informativo |
+| 7 | Seleccionar una categoría y registrar un nuevo reporte con la información requerida | El sistema permite crear el reporte y lo muestra asociado a la categoría seleccionada |
+| 8 | Seleccionar un reporte existente, modificar su información y guardar los cambios | El sistema actualiza la información del reporte y conserva su asociación con la categoría correspondiente |
+| 9 | Seleccionar un reporte existente y ejecutar la acción de eliminar | El sistema elimina el reporte y deja de mostrarlo en el árbol y en el menú de reportes, según corresponda |
+| 10 | Ingresar a la configuración de un reporte y registrar los filtros correspondientes desde la pestaña Campo Reporte | El sistema permite crear los filtros y los asocia correctamente al reporte seleccionado |
+| 11 | Seleccionar un filtro existente, modificar su configuración y guardar los cambios | El sistema actualiza la información del filtro y conserva su asociación con el reporte correspondiente |
+| 12 | Seleccionar un filtro existente y ejecutar la acción de eliminar | El sistema elimina el filtro seleccionado y deja de mostrarlo en la configuración del reporte |
+| 13 | Consultar la configuración de un reporte que tenga filtros registrados | El sistema muestra los filtros asociados al reporte y su configuración correspondiente |
+
+### Escenario 5: Mover y ordenar reportes arrastrándolos
+
+**Criterio de aceptación:** Como administrador debería arrastrar un reporte para moverlo a otra categoría o cambiar su orden, y ver ese orden en el menú de reportes, para organizar lo que ven los usuarios.
+
+**Precondiciones:** Perfil con el permiso `asignarReportes` y categorías con reportes asociados.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Seleccionar un reporte y arrastrarlo desde su categoría actual hacia otra categoría | El sistema permite mover el reporte, actualiza su asociación y lo muestra en la nueva categoría |
+| 2 | Arrastrar un reporte dentro de una misma categoría para modificar su posición | El sistema actualiza el orden del reporte y refleja la nueva posición en el árbol de configuración |
+| 3 | Modificar el orden de varios reportes, guardar los cambios y volver a ingresar al módulo de configuración | El sistema conserva el orden establecido y muestra los reportes en las posiciones configuradas |
+| 4 | Modificar el orden de los reportes desde el árbol de configuración e ingresar al menú de reportes como usuario autorizado | El menú de reportes muestra los elementos en el mismo orden definido desde la configuración |
+
+### Escenario 6: Permisos por perfil
+
+**Criterio de aceptación:** Como QA debería comprobar que cada opción (ver, crear, editar, eliminar, asignar reportes, filtros y errores) aparece y funciona solo si el perfil SAMM la tiene asignada, para asegurar que la configuración respeta los permisos.
+
+**Precondiciones:** Perfiles SAMM con diferentes permisos sobre `rep_categoria`, `rep_reporte`, el tab Campo Reporte y las acciones `asignarReportes` y `verErrores`.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Ingresar con un perfil que tenga asignado el formulario `rep_categoria` y verificar las opciones disponibles | El sistema permite visualizar el módulo y sus opciones de acuerdo con los permisos asignados al perfil |
+| 2 | Ingresar con un perfil que tenga permiso de creación en el formulario `rep_categoria` e intentar registrar una categoría | El sistema permite crear categorías únicamente cuando el perfil tiene asignada la acción correspondiente |
+| 3 | Ingresar con un perfil autorizado para editar categorías e intentar modificar una existente | El sistema permite editar categorías únicamente cuando el perfil tiene asignado el permiso correspondiente |
+| 4 | Ingresar con un perfil autorizado para eliminar categorías e intentar eliminar una categoría vacía | El sistema permite ejecutar la eliminación únicamente cuando el perfil tiene asignado el permiso correspondiente y se cumple la condición de categoría vacía |
+| 5 | Ingresar con perfiles que tengan diferentes permisos asignados al formulario `rep_reporte` | El sistema muestra y habilita las opciones de consulta, creación, edición y eliminación de reportes de acuerdo con los permisos del perfil |
+| 6 | Ingresar a la configuración de un reporte con perfiles que tengan o no asignado el permiso correspondiente a la pestaña Campo Reporte | El sistema permite visualizar y gestionar los filtros únicamente a los perfiles que tengan los permisos correspondientes |
+| 7 | Ingresar con un perfil que tenga asignada la acción `asignarReportes` y realizar una operación de asignación o movimiento de reportes | El sistema permite realizar la acción de acuerdo con el permiso asignado. Los perfiles sin este permiso no pueden ejecutar la operación |
+| 8 | Ingresar al módulo Configuración → Errores con un perfil que tenga asignado el permiso `verErrores` | El sistema permite acceder a la bitácora y consultar los registros de errores |
+| 9 | Ingresar con un perfil que no tenga asignado el permiso `verErrores` e intentar acceder al módulo de errores | El sistema restringe el acceso al módulo y no permite consultar la bitácora |
+| 10 | Ingresar con un perfil sin permisos e intentar ejecutar acciones de creación, edición o eliminación mediante acceso directo a las funcionalidades | El sistema valida los permisos en el servidor y rechaza las operaciones no autorizadas, aunque el usuario intente ejecutarlas sin utilizar la interfaz |
+| 11 | Configurar dos perfiles con diferentes permisos sobre categorías, reportes, filtros y errores | El sistema muestra y permite ejecutar únicamente las funcionalidades autorizadas para cada perfil, sin afectar los permisos del otro |
+| 12 | Modificar los permisos de un perfil y volver a ingresar al módulo de configuración | El sistema actualiza las opciones disponibles de acuerdo con los nuevos permisos asignados |
+| 13 | Crear, modificar, eliminar y reorganizar reportes desde el módulo de configuración. Posteriormente, consultar el menú de reportes | El menú refleja los cambios realizados en el catálogo y no presenta reportes eliminados ni asociaciones incorrectas |
