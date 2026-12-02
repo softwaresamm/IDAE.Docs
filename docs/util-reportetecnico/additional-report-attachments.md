@@ -51,7 +51,8 @@ Antes de iniciar la configuración, asegúrese de tener:
   almacenados en la base de datos de SAMM
 - Identificar qué herramienta de generación de reportes está en uso: **Reporting Services (SR)** o
   **Reporte Clásico (sobre SN)**, ya que esto determina la base de datos donde deben ejecutarse los
-  procedimientos `_obtenerFormatosCodigo` y `_obtenerReportesPorCodigoObjeto`
+  procedimientos `_obtenerFormatosCodigo`, `_obtenerReportesPorCodigoObjeto` y
+  `_GetReportsByCodeObject`
 - Parámetro **Reporte Correo** activo, desde el menú `Configuración - Aplicación - Parámetros
   Generales - tab OTS`
 
@@ -73,11 +74,11 @@ no soporta este proceso simultáneo.
 :::
 
 :::warning Precaución — Base de datos de ejecución según el motor de reportes
-Los procedimientos `_obtenerFormatosCodigo` y `_obtenerReportesPorCodigoObjeto` deben crearse/validarse
-en la base de datos correcta según la herramienta de reportes utilizada como complemento:
+Los procedimientos `_obtenerFormatosCodigo`, `_obtenerReportesPorCodigoObjeto` y
+`_GetReportsByCodeObject` deben crearse/validarse en la base de datos correcta según la herramienta de reportes utilizada como complemento:
 
 - **Reporting Services (SR) como complemento**: Reporting Services maneja su **propia base de
-  datos** para agrupar los reportes. En este caso, ambos procedimientos deben ejecutarse en dicha
+  datos** para agrupar los reportes. En este caso, los procedimientos deben ejecutarse en dicha
   base de datos de Reporting Services, no en la base de datos SN.
 - **Reporte Clásico**: Si se utiliza el reporte clásico, los procedimientos se ejecutan en la
   **misma base de datos SN**.
@@ -196,7 +197,7 @@ BEGIN
         SELECT rep_reporte.*
         FROM rep_reporte_categoria
         INNER JOIN @p_codigos AS codigos
-            ON rep_reporte_categoria.reporte_categoria = codigos.[text]
+            ON rep_reporte_categoria.reporte_categoria = codigos.[text] -- o [Value], ver nota
         INNER JOIN rep_reporte
             ON rep_reporte_categoria.id_reporte = rep_reporte.id
         WHERE rep_reporte.esFormato = 1
@@ -236,6 +237,21 @@ END
 GO
 ```
 
+:::warning Precaución — Nombre de la columna de `dbo.typ_text`
+El tipo `dbo.typ_text` se crea con `IF NOT EXISTS` desde dos productos y **la columna cambia según
+cuál lo creó primero** en la base de datos: `[text]` (SAMM API) o `[Value]` (Report Service). Antes de
+crear los procedimientos que usan `@p_codigos` / `@Codes`, consulte el nombre real y ajuste el `JOIN`
+(`codigos.[text]` o `codigos.[Value]`); con el nombre equivocado el script falla con
+`Invalid column name`, el procedimiento no se actualiza y queda la versión anterior.
+
+```sql title="Consultar la columna de typ_text"
+SELECT c.name
+FROM sys.table_types t
+    INNER JOIN sys.columns c ON c.object_id = t.type_table_object_id
+WHERE t.name = 'typ_text'
+```
+:::
+
 ```sql title="Ejemplo de ejecución"
 declare @p_codigos as dbo.typ_text
 
@@ -262,6 +278,78 @@ Debe garantizarse que los formatos a mostrar cumplan con lo siguiente:
    envío de correo o como formato adicional.
 2. Que no exista conflicto con el nombre del PDF. Para más detalle, consulte la [documentación de
    nomenclatura de PDF](https://softwaresamm.github.io/IDAE.Docs/docs/util-reportes/PDF-name?_highlight=nombre).
+:::
+
+### Árbol de reportes en RT Web: `_GetReportsByCodeObject`
+
+La sección de RT Web obtiene los reportes desde el Report Service, en el endpoint
+`report-service/metadata/report/categories/tree?code=<additionalReportsCode>&idObject=<id de la OT>`.
+Este endpoint **no usa `_obtenerReportesPorCodigoObjeto`**: primero consulta `_obtenerFormatosCodigo`
+(base SN) y luego `_GetReportsByCodeObject` (base del Report Service) con los códigos obtenidos.
+Si este procedimiento no se actualiza, el árbol responde `"categories": []` y la sección muestra
+"No hay reportes adicionales disponibles".
+
+```sql title="_GetReportsByCodeObject"
+CREATE OR ALTER PROCEDURE [dbo].[_GetReportsByCodeObject]
+	@CodeObject AS VARCHAR(50),
+	@IdObject AS INT,
+	@Codes AS dbo.typ_text READONLY,
+	@IdUser AS INT,
+	@Eid AS VARCHAR(50)
+AS
+BEGIN
+	IF EXISTS(SELECT TOP 1 1 FROM @Codes)
+	BEGIN
+		SELECT rep_reporte.*
+		FROM rep_reporte_categoria
+			INNER JOIN @Codes AS Codes
+		ON rep_reporte_categoria.reporte_categoria = Codes.Value -- o [text], ver nota de typ_text
+			INNER JOIN rep_reporte
+		ON rep_reporte_categoria.id_reporte = rep_reporte.id
+		WHERE
+			esFormato = 1 AND
+			rep_reporte_categoria.active = 1 AND
+			rep_reporte.active = 1 AND
+			rep_reporte_categoria.eid = @Eid AND
+			rep_reporte.eid = @Eid
+	END
+	ELSE
+	BEGIN
+		SELECT rep_reporte.*
+		FROM rep_reporte_categoria
+			INNER JOIN rep_reporte
+		ON rep_reporte_categoria.id_reporte = rep_reporte.id
+		WHERE
+			reporte_categoria = @CodeObject AND
+			esFormato = 1 AND
+			rep_reporte_categoria.active = 1 AND
+			rep_reporte.active = 1 AND
+			rep_reporte_categoria.eid = @Eid AND
+			rep_reporte.eid = @Eid
+	END
+END
+```
+
+Además de devolver los reportes, el árbol solo los muestra si están asignados a una categoría
+(`rep_reporte_categoria.id_categoria` hacia `rep_categoria`).
+
+:::tip Consejo — Código con listado fijo de reportes
+Para acotar el listado a reportes puntuales de un código (por ejemplo `doc_documento_ot_util`),
+agregue la misma rama en los procedimientos. El patrón de `_obtenerFormatosCodigo` solo acepta
+códigos `doc_documento_%` con exactamente dos guiones bajos; un código con más guiones bajos
+devolvería vacío sin una rama explícita:
+
+```sql
+-- _obtenerFormatosCodigo (base SN), antes del IF genérico
+IF @p_codigo = 'doc_documento_ot_util'
+	SELECT 'doc_documento_ot_util' AS codigo
+
+-- _GetReportsByCodeObject y _obtenerReportesPorCodigoObjeto, como primera rama
+IF @CodeObject = 'doc_documento_ot_util'
+	SELECT rep_reporte.* FROM rep_reporte WHERE rep_reporte.id IN (185, 186) -- ids propios de cada cliente
+```
+
+Ejemplo: Roca (`Roca_SAC/BD/sps`) usa los reportes RAR y RM.
 :::
 
 ## Casos Especiales
@@ -315,7 +403,13 @@ herramienta es la **base de datos** en la que debe residir el propio procedimien
 arriba).
 :::
 
-### Paso 4: Validar requisitos previos
+### Paso 4: Actualizar `_GetReportsByCodeObject` (RT Web)
+
+Cree o actualice `_GetReportsByCodeObject` en la base de datos del **Report Service**, usando la
+columna de `typ_text` verificada en el Paso 3. Valide la respuesta de
+`categories/tree?code=<additionalReportsCode>&idObject=<id de la OT>`: `categories` no debe venir vacío.
+
+### Paso 5: Validar requisitos previos
 
 Confirme que la plataforma tenga configurados los envíos de correo, que el documento Orden de
 Trabajo tenga configurados los formatos de impresión, y que el parámetro **Reporte Correo** esté
@@ -362,6 +456,19 @@ Confirme que:
 - Los procedimientos `_obtenerFormatosCodigo` y `_obtenerReportesPorCodigoObjeto` estén ejecutándose
   contra la base de datos correcta: la de Reporting Services si esa es la herramienta configurada, o
   la base de datos SN si se usa reporte clásico
+
+### El árbol `categories/tree` responde `"categories": []`
+
+Confirme que:
+
+- `_GetReportsByCodeObject` esté actualizado en la base del Report Service (compare con
+  `OBJECT_DEFINITION(OBJECT_ID('_GetReportsByCodeObject'))`; una versión anterior no incluye las
+  ramas por código)
+- El procedimiento se haya creado sin error: `Invalid column name` indica que la columna de
+  `typ_text` no es la usada en el script (ver la nota de `typ_text`)
+- Los reportes estén asignados a una categoría en `rep_reporte_categoria` (`id_categoria`) y tengan
+  `eid` igual al de la sesión
+- Para códigos con más de dos guiones bajos, exista la rama explícita en `_obtenerFormatosCodigo`
 
 ### El correo no llega con los reportes adicionales adjuntos
 
