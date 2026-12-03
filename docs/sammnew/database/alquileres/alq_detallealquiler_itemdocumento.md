@@ -21,6 +21,7 @@ Tabla alq_detallealquiler_itemdocumento del módulo Alquileres.
 | detallealquiler_itemdocumento | VARCHAR | ✗ | - | - |
 | id_detallealquiler | INTEGER | ✗ | FK | - |
 | id_itemdocumento | INTEGER | ✗ | FK | - |
+| horometro | FLOAT | ✗ | - | Lectura de horómetro digitada en la devolución. Se conserva hasta el cierre del documento de entrada en una devolución diferida (por defecto 0). Ver [Liquidación de alquileres por horas](../../hourly-rental-billing.md) |
 
 ### Columnas de Auditoría
 
