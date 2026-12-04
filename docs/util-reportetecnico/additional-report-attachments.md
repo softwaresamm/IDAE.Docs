@@ -277,7 +277,8 @@ Debe garantizarse que los formatos a mostrar cumplan con lo siguiente:
 1. Que el o los reportes se puedan generar sin novedad, ya sea que estén configurados en la regla de
    envío de correo o como formato adicional.
 2. Que no exista conflicto con el nombre del PDF. Para más detalle, consulte la [documentación de
-   nomenclatura de PDF](https://softwaresamm.github.io/IDAE.Docs/docs/util-reportes/PDF-name?_highlight=nombre).
+   nomenclatura de PDF](../util-reportes/pdf-name.md), donde también se explica cómo configurar el nombre
+   de cada reporte adjunto.
 :::
 
 ### Árbol de reportes en RT Web: `_GetReportsByCodeObject`
