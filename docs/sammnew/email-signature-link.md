@@ -1,6 +1,6 @@
 ---
 sidebar_position: 7
-release_version: "7.1.27.0"
+release_version: "7.1.28.0"
 release_module: "SAMM New"
 ---
 
@@ -20,18 +20,14 @@ Este documento describe cómo configurar una regla de **Envío de Correo** para 
 
 ### Versión de Lanzamiento
 
-:::info **SN 7.1.27.0 (provisional)**
-:::
-
-:::warning Versión provisional
-La versión de lanzamiento es provisional; confirmarla con la fix version real al liberar.
+:::info **SN V7.1.28.0**
 :::
 
 ### Versiones Requeridas
 
 | Aplicación    | Versión Mínima | Descripción                                   |
 | ------------- | -------------- | --------------------------------------------- |
-| SAMMNEW       | >= 7.1.27.0    | Aplicación web (plantilla estándar de correo) |
+| SAMMNEW       | >= 7.1.28.0    | Aplicación web (plantilla estándar de correo) |
 | SAMM LOGICA   | >= 5.6.31.0    | Motor de plantillas de correo                 |
 | CAPADATOS     | >= 2.1.25.0    | Capa de datos                                 |
 | BD            | >= C2.1.25.0   | Base de datos                                 |
