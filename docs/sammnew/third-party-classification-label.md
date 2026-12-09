@@ -1,6 +1,6 @@
 ---
 sidebar_position: 8
-release_version: "7.1.27.0"
+release_version: "7.1.28.0"
 release_module: "SAMM New"
 ---
 
@@ -16,14 +16,14 @@ Este documento describe cómo se muestra el **estado** y la **clasificación** d
 
 ### Versión de Lanzamiento
 
-:::info **SN 7.1.27.0**
+:::info **SN 7.1.28.0**
 :::
 
 ### Versiones Requeridas
 
 | Aplicación    | Versión Mínima | Descripción            |
 | ------------- | -------------- | ---------------------- |
-| SAMMNEW       | >= 7.1.27.0    | Aplicación web         |
+| SAMMNEW       | >= 7.1.28.0    | Aplicación web         |
 | SAMMAPI       | >= 1.2.38.0    | API principal          |
 | SAMM LOGICA   | >= 5.6.31.0    | Lógica de negocio      |
 | CAPADATOS     | >= 2.1.25.0    | Capa de acceso a datos |
