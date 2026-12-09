@@ -32,13 +32,16 @@ La versión de lanzamiento es provisional; confirmarla con la fix version real a
 | Aplicación    | Versión Mínima | Descripción                                   |
 | ------------- | -------------- | --------------------------------------------- |
 | SAMMNEW       | >= 7.1.27.0    | Aplicación web (plantilla estándar de correo) |
-| SAMM LOGICA   | >= 5.6.30.3    | Motor de plantillas de correo                 |
+| SAMM LOGICA   | >= 5.6.31.0    | Motor de plantillas de correo                 |
+| CAPADATOS     | >= 2.1.25.0    | Capa de datos                                 |
+| BD            | >= C2.1.25.0   | Base de datos                                 |
+| SAMCORE       | >= 2.0.33.0    | Núcleo de SAMM                                |
 | SR            | >= 6.0.0.17    | Página pública de firma (sitio de reportes clásico) |
-| SAMMAPI       | Por confirmar (SO-2292) | Endpoints públicos de firma, solo con el servicio de reportes nuevo |
+| SAMMAPI       | >= 1.2.38.0    | Endpoints públicos de firma, solo con el servicio de reportes nuevo |
 | REPORT SERVICE FRONTEND | Por confirmar (SO-2293) | Página pública `/firma`, solo con el servicio de reportes nuevo |
 
 :::note Nota
-Los valores de SAMM LOGICA, SAMMAPI y REPORT SERVICE FRONTEND deben ajustarse a la versión real que incluya el cambio. SR no requiere cambios para esta funcionalidad: la página pública de firma ya existía. SAMMAPI y el frontend de Report Service solo son necesarios cuando `tipoReportServices` está en `2`. El Backend de Report Service no tiene cambios.
+El valor de REPORT SERVICE FRONTEND debe ajustarse a la versión real que incluya el cambio. SR no requiere cambios para esta funcionalidad: la página pública de firma ya existía. SAMMAPI y el frontend de Report Service solo son necesarios cuando `tipoReportServices` está en `2`. El Backend de Report Service no tiene cambios.
 :::
 
 ## Requisitos Previos
@@ -124,6 +127,8 @@ Si el cliente usa una plantilla propia, agregue el marcador `[LINK_FIRMA]` en el
 ### Paso 4: Probar el envío
 
 Cambie el estado de un documento que dispare la regla (según su estrategia, subtipo y estado) y revise el correo recibido.
+
+Video de la configuración: [https://www.youtube.com/watch?v=axO0-H8yhSc](https://www.youtube.com/watch?v=axO0-H8yhSc)
 
 ## Casos Especiales
 
