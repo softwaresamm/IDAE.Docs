@@ -9,10 +9,15 @@ slug: /util-reportes/PDF-name
 
 Este documento describe cómo configurar el nuevo procedimiento para el control del nombre del archivo PDF generado, permitiendo que el nombre del adjunto sea tomado directamente desde el stored procedure correspondiente.
 
+Además, cada reporte que se adjunta al correo del reporte técnico (el principal de la regla de correo y los [reportes adicionales](../util-reportetecnico/additional-report-attachments.md) que selecciona el técnico) puede tener su propio nombre: los procedimientos de nombre reciben el reporte que se está nombrando y SAMMAPI aplica el resultado a cada adjunto.
+
 ## Referencias
 
 - [SO-375: Nombre del adjunto sea tomado del SP](https://softwaresamm.atlassian.net/jira/software/c/projects/SCRUM/boards/173?issueParent=16415&selectedIssue=SO-375#)
--[SO-430: Al momento de descargar el formato de impresion del utilitario de reportes, quede con el nombre del archivo ](https://softwaresamm.atlassian.net/browse/SO-430)
+- [SO-430: Al momento de descargar el formato de impresion del utilitario de reportes, quede con el nombre del archivo ](https://softwaresamm.atlassian.net/browse/SO-430)
+- [SO-2308: Permitir al técnico seleccionar los reportes adicionales a adjuntar en el correo del reporte](https://softwaresamm.atlassian.net/browse/SO-2308)
+- [SO-2310: Permitir configurar el nombre de cada reporte adjunto al correo del reporte técnico](https://softwaresamm.atlassian.net/browse/SO-2310)
+- [SO-2311: Permitir que los procedimientos de nombre reciban el reporte para nombrar cada adjunto](https://softwaresamm.atlassian.net/browse/SO-2311)
 
 ## Información de Versiones
 
@@ -23,12 +28,18 @@ Este documento describe cómo configurar el nuevo procedimiento para el control 
 
 ### Versiones Requeridas
 
-| Aplicación      | Versión Mínima | Descripción                           |
-| --------------- | -------------- | ------------------------------------- |
-| SAMMNEW         | >= 7.1.10.9    | Aplicación web principal              |
-| SAMM LOGICA     | >= 5.6.23.4    | Lógica de negocio                     |
-| BASE DE DATOS   | >= C2.1.6.1    | Scripts de configuración de historial |
-| REPORT SERVICES | >= 0.3.1       | Utilitario de Reportes                |
+| Aplicación                                 | Versión Mínima | Descripción                                          |
+| ------------------------------------------ | -------------- | ---------------------------------------------------- |
+| SAMMNEW                                    | >= 7.1.10.9    | Aplicación web principal                             |
+| SAMM LOGICA                                | >= 5.6.23.4    | Lógica de negocio                                    |
+| BASE DE DATOS                              | >= C2.1.6.1    | Scripts de configuración de historial                |
+| REPORT SERVICES                            | >= 0.3.1       | Utilitario de Reportes                               |
+| SAMMAPI (nombre por reporte adjunto)       | Por confirmar  | Resuelve el nombre de cada adjunto (SO-2310)         |
+| BASE DE DATOS (nombre por reporte adjunto) | Por confirmar  | Scripts de `capadatos/sps/SO_2310`                   |
+
+:::warning Versiones por confirmar
+Las versiones requeridas para el nombre por reporte adjunto (SO-2310) deben confirmarse con el release que incluya el cambio.
+:::
 
 ## Requisitos Previos
 
@@ -37,6 +48,7 @@ Antes de iniciar la configuración, asegúrese de tener:
 - La columna `tabla` en la tabla `rep_reporte` correctamente especificada con el origen correspondiente
 - La versión mínima de Report Services instalada y operativa
 - Acceso a los procedimientos almacenados del módulo de reportes
+- Para el nombre por reporte adjunto: los scripts de `capadatos/sps/SO_2310` aplicados en la base de datos SN
 
 :::important Importante
 Esta funcionalidad requiere la versión mínima especificada de Report Services. Verifique su versión actual antes de continuar.
@@ -45,17 +57,22 @@ Esta funcionalidad requiere la versión mínima especificada de Report Services.
 ## Información del Servicio
 
 :::note Información
-El servicio acepta un parámetro `aplicacion` que identifica desde qué aplicación se realiza la petición, permitiendo distinguir el origen de la solicitud del reporte.
+El nombre del archivo lo resuelve SAMMAPI al generar cada adjunto del correo del reporte técnico, con ReportViewer o con Reporting Services (clave `tipoReportServices` del `Web.config` de SAMMAPI). No hay un parámetro de servicio que lo controle: SAMMAPI ejecuta el procedimiento `_GetReportName` en la base de datos SN, que decide el nombre según la tabla del reporte.
 :::
 
-### Parámetros del Servicio
+### Parámetros del procedimiento `_GetReportName`
 
-| Aplicación            | Valor | Descripción      |
-| --------------------- | ----- | ---------------- |
-| SAMMAPI (por defecto) | 0     | API principal    |
-| SAMMWEB               | 1     | Aplicación web   |
-| MVC                   | 2     | Aplicación MVC   |
-| APPSAMM               | 3     | Aplicación móvil |
+| Parámetro   | Ejemplo         | Descripción                                                                                              |
+| ----------- | --------------- | -------------------------------------------------------------------------------------------------------- |
+| `@Code`     | `doc_documento` | Tabla del reporte (`rep_reporte.tabla`). Define qué procedimiento por tipo de documento se ejecuta       |
+| `@Id`       | `100542`        | Identificador de la orden de trabajo (documento) sobre la que se genera el reporte                       |
+| `@IdUser`   | `1`             | Usuario que reporta                                                                                      |
+| `@Eid`      | `01`            | Empresa                                                                                                  |
+| `@IdReport` | `185`           | Reporte (`rep_reporte.id`) que se está nombrando. Opcional: permite un nombre distinto para cada reporte |
+
+:::tip Consejo
+El procedimiento devuelve una fila con la columna `Value`. Si devuelve vacío, el adjunto conserva el nombre que generó el motor de reportes.
+:::
 
 ## Configuración
 
@@ -66,7 +83,7 @@ El control del nombre del PDF interviene a través de 4 procedimientos principal
 - `*_GetDefaultReportName`
 - `*_GetDocumentReportName`
 - `*_GetReportName`
-- `*_GetTechnicalReportReportName`
+- `*_GetTechicalReportReportName`
 
 Estos procedimientos consideran los procedimientos originales que controlaban el nombre, como `_nombreArchivoExportar` y `_nombreReporteTecnico`.
 
@@ -103,13 +120,79 @@ SELECT @nombreArchivo = [lógica de nombre personalizado]
 Si se modifica directamente uno de los procedimientos `*_Get...ReportName`, los cambios afectarán a todos los reportes que lo utilicen. Evalúe el impacto antes de realizar modificaciones.
 :::
 
+### Paso 4: Recibir el reporte en los procedimientos de nombre
+
+Aplique los scripts de `capadatos/sps/SO_2310`. `_GetReportName` ahora recibe `@IdReport` (opcional) y se lo envía al procedimiento por tipo de documento **solo si este lo declara**, de modo que los procedimientos del cliente que aún no se actualizan siguen funcionando igual.
+
+| `@Code` (`rep_reporte.tabla`)                           | Procedimiento ejecutado        |
+| ------------------------------------------------------- | ------------------------------ |
+| `ort_reporteTecnico`                                    | `_GetTechicalReportReportName` |
+| `doc_documento` o `doc_documento_x_y` (dos guiones bajos) | `_GetDocumentReportName`       |
+| Cualquier otro valor                                    | `_GetDefaultReportName`        |
+
+Los tres procedimientos aceptan `@IdReport INT = NULL`. Además, `_GetDocumentReportName` le envía el reporte a `_nombreArchivoExportar` como `@p_id_rep_reporte` cuando ese procedimiento del cliente lo declara.
+
+```sql title="Declaración opcional en el procedimiento del cliente"
+CREATE OR ALTER PROCEDURE [dbo].[_nombreArchivoExportar]
+    @p_id INT,
+    @p_id_rep_reporte INT = NULL -- rep_reporte.id del reporte que se está nombrando; NULL si no se envía
+AS
+```
+
+:::note Nota
+Los procedimientos personalizados de cada cliente se mantienen en la carpeta del cliente (por ejemplo `clientes/Roca_SAC`) y se les agrega el parámetro nuevo sin cambiar su lógica.
+:::
+
+### Paso 5: Definir el nombre de cada reporte
+
+Con el reporte disponible en el procedimiento, el consultor puede condicionar el nombre con `CASE` o `IF` según `@p_id_rep_reporte` (o `@IdReport`). Los reportes que no se condicionan conservan la lógica anterior, incluido el reporte principal de la regla de correo.
+
+```sql title="Ejemplo Roca: fecha y nombre para los reportes RAR (185) y RM (186)"
+-- Al inicio de _nombreArchivoExportar, después de BEGIN
+IF @p_id_rep_reporte IN (185, 186)
+BEGIN
+    SELECT TOP 1
+        CONVERT(VARCHAR(10), ort_programacion.desde_fh, 102) + ' ' + rep_reporte.reporte AS nombrePDF
+    FROM ort_programacion
+    INNER JOIN rep_reporte
+        ON rep_reporte.id = @p_id_rep_reporte
+    WHERE ort_programacion.[id_documento.ot] = @p_id
+        AND ort_programacion.id_tipoProgramacion = 6
+    ORDER BY ort_programacion.id_reporteTecnico DESC;
+
+    RETURN;
+END
+```
+
+Con este ejemplo, los adjuntos adicionales llegan como `2026.12.02 RAR.pdf` y `2026.12.02 RM.pdf`.
+
+:::tip Consejo
+Los identificadores `185` y `186` son propios de cada cliente. Consulte el `id` de cada formato en `rep_reporte` antes de condicionar el nombre.
+:::
+
+## Casos Especiales
+
+:::note Comportamientos Predefinidos
+SAMMAPI aplica estas reglas a cada adjunto del correo del reporte técnico, tanto al principal como a los adicionales.
+:::
+
+| Caso                                              | Campo/Valor                         | Descripción                                                                                                   |
+| ------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Reporte sin tabla                                 | `rep_reporte.tabla` vacío           | No hay nombre configurado: el adjunto conserva el nombre que generó el motor de reportes                      |
+| El procedimiento devuelve vacío o falla           | `Value` vacío o error               | El adjunto conserva el nombre del motor de reportes y el correo se envía igual                                |
+| Procedimiento del cliente sin `@IdReport`         | Parámetro no declarado              | Se ejecuta como antes, sin recibir el reporte: todos los reportes de la misma orden resuelven el mismo nombre |
+| Dos adjuntos con el mismo nombre                  | Mismo nombre en el mismo correo     | El segundo y los siguientes se envían como `nombre (2).pdf`, `nombre (3).pdf`                                 |
+| Caracteres no permitidos en el nombre             | `\ / : * ? " < > \|`                | Se eliminan del nombre y se conserva la extensión `.pdf`                                                      |
+| Descarga directa desde el utilitario de reportes  | Report Services                     | El nombre de la descarga no cambia: no usa `@IdReport`                                                        |
+
 ## Resultado Esperado
 
 Una vez completada la configuración:
 
 1. **Nombre personalizado**: El archivo PDF generado tomará el nombre definido en el procedimiento almacenado correspondiente.
-2. **Compatibilidad con orígenes múltiples**: El parámetro `aplicacion` asegura que el nombre sea gestionado correctamente según la aplicación que genera la solicitud.
-3. **Retrocompatibilidad**: Los procedimientos originales `_nombreArchivoExportar` y `_nombreReporteTecnico` continúan siendo considerados en la lógica de control.
+2. **Nombre por reporte adjunto**: Cada adjunto del correo del reporte técnico, principal y adicionales, llega con el nombre que devuelve el procedimiento para su reporte, por ejemplo `2026.12.02 RAR.pdf`, sin sufijos técnicos.
+3. **Nombres sin pérdida**: Si dos adjuntos resuelven el mismo nombre, ambos llegan, diferenciados con un consecutivo.
+4. **Retrocompatibilidad**: Los procedimientos originales `_nombreArchivoExportar` y `_nombreReporteTecnico` continúan siendo considerados en la lógica de control, y los reportes sin nombre configurado conservan el nombre que tenían.
 
 ## Resolución de Problemas
 
@@ -120,23 +203,27 @@ Verifique que:
 - La columna `tabla` en `rep_reporte` tiene el valor correcto para el reporte en cuestión
 - El procedimiento `*_GetReportName` (o el correspondiente) está correctamente implementado y retorna el nombre esperado
 - La versión de REPORT SERVICES instalada es `>= 0.3.1`
+- Las versiones de SAMMNEW y SAMM LOGICA cumplen con los mínimos requeridos
 
 ### El procedimiento no es invocado
 
 Confirme que:
 
-- El nombre del procedimiento sigue la convención `*_GetDefaultReportName`, `*_GetDocumentReportName`, `*_GetReportName` o `*_GetTechnicalReportReportName`
-- El valor del parámetro `aplicacion` coincide con uno de los valores válidos (0, 1, 2 o 3)
+- El nombre del procedimiento sigue la convención `*_GetDefaultReportName`, `*_GetDocumentReportName`, `*_GetReportName` o `*_GetTechicalReportReportName`
+- El valor de `rep_reporte.tabla` es `ort_reporteTecnico`, `doc_documento` o `doc_documento_x_y`; cualquier otro valor ejecuta `*_GetDefaultReportName`
 
-### Error al ejecutar desde una aplicación específica
+### Los adjuntos del correo llegan con el mismo nombre o con el nombre anterior
 
 Revise que:
 
-- El valor del parámetro `aplicacion` enviado por la aplicación cliente es correcto según la tabla de parámetros del servicio
-- Las versiones de SAMMNEW y SAMM LOGICA cumplen con los mínimos requeridos
+- SAMMAPI esté en una versión que incluya el nombre por reporte adjunto (SO-2310)
+- `_GetReportName` declare el parámetro `@IdReport`, con la consulta `SELECT name FROM sys.parameters WHERE object_id = OBJECT_ID('_GetReportName')`
+- El procedimiento por tipo de documento (y `_nombreArchivoExportar`, si lo usa) declare el parámetro nuevo
+- El identificador del reporte en la condición del procedimiento sea el `id` de `rep_reporte` del formato que se adjunta
+- El reporte tenga la columna `tabla` informada en `rep_reporte`
 
 ---
 
-**Versión del Documento:** 1.0
-**Última Actualización:** Enero 2026
+**Versión del Documento:** 1.1
+**Última Actualización:** Diciembre 2026
 **Mantenedor:** Equipo de Desarrollo IDAE
