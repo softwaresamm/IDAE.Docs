@@ -21,6 +21,20 @@ Tabla alq_periodoalquiler del módulo Alquileres.
 | periodoalquiler | VARCHAR | ✗ | - | - |
 | periodoalquiler_codigo | VARCHAR | ✓ | - | - |
 
+### Valores
+
+Los ids deben coincidir con `enu_periodoAlquiler` de `samm_logica`. En pantalla el nombre se toma de los recursos de la aplicación (por ejemplo `Mes Dias` para `mes` y `Mes Contable` para `mesCalendario`).
+
+| id | periodoalquiler | periodoalquiler_codigo | Cobro |
+|----|-----------------|------------------------|-------|
+| 1 | Hora-horómetro | hora | Diferencia de horómetro entre despacho y devolución |
+| 2 | Día | dia | Días calendario |
+| 3 | Mes | mes | Valor mensual / 30 × días |
+| 4 | Semana | semana | Valor semanal / 7 × días |
+| 5 | Mes Calendario | mesCalendario | Mes calendario |
+| 6 | Unidad | unidad | Por unidad |
+| 7 | Hora | horaTranscurrida | Horas transcurridas entre despacho y devolución (SO-2297) |
+
 ### Columnas de Auditoría
 
 Todas las tablas incluyen estas columnas estándar:
