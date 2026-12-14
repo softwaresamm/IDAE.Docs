@@ -19,9 +19,7 @@ Además, cuando la devolución se ejecuta al cerrar el documento de entrada (dev
 
 ## Referencias
 
-- [SO-2297: Liquidar alquileres por horas según el horómetro de despacho y devolución](https://softwaresamm.atlassian.net/browse/SO-2297)
 - [SO-2298: Mostrar horas a cobrar y confirmar horómetro al cerrar devoluciones de alquiler](https://softwaresamm.atlassian.net/browse/SO-2298)
-- Solicitud de soporte: SOL-34361
 
 ## Información de Versiones
 
@@ -32,11 +30,14 @@ Además, cuando la devolución se ejecuta al cerrar el documento de entrada (dev
 
 ### Versiones Requeridas
 
-| Aplicación    | Versión Mínima | Descripción                                                                 |
-| ------------- | -------------- | --------------------------------------------------------------------------- |
-| SAMMNEW       | >= 7.1.28.0    | Aplicación web (liquidación, cambio de estado, catálogo de tarifas)        |
-| SAMM CORE     | >= 7.1.27.0    | Cálculo de la liquidación y de la devolución (`samcore.dll`)               |
-| BASE DE DATOS | Scripts SO_2297 | `SO_2297_1.sql` a `SO_2297_4.sql` (columna `horometro`, SP y periodos de alquiler) |
+| Aplicación  | Versión Mínima | Descripción                                                                                               |
+| ----------- | -------------- | --------------------------------------------------------------------------------------------------------- |
+| SAMMNEW     | >= 7.1.28.0    | Aplicación web (liquidación, cambio de estado, catálogo de tarifas)                                       |
+| SAMM LOGICA | >= 5.6.31.0    | Lógica de negocio                                                                                         |
+| CAPADATOS   | >= 2.1.25.0    | Capa de datos                                                                                             |
+| BD          | >= C2.1.25.0   | Base de datos (incluye `SO_2297_1.sql` a `SO_2297_4.sql`: columna `horometro`, SP y periodos de alquiler) |
+| SAMCORE     | >= 2.0.33.0    | Cálculo de la liquidación y de la devolución (`samcore.dll`)                                              |
+| SAMMAPI     | >= 1.2.38.0    | API de SAMM                                                                                               |
 
 ## Requisitos Previos
 
