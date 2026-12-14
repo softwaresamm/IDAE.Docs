@@ -1,6 +1,6 @@
 ---
 sidebar_position: 7
-release_version: "7.1.27.0"
+release_version: "7.1.28.0"
 release_module: "SAMM New"
 ---
 
@@ -27,14 +27,14 @@ Además, cuando la devolución se ejecuta al cerrar el documento de entrada (dev
 
 ### Versión de Lanzamiento
 
-:::info **v7.1.27.0**
+:::info **v7.1.28.0**
 :::
 
 ### Versiones Requeridas
 
 | Aplicación    | Versión Mínima | Descripción                                                                 |
 | ------------- | -------------- | --------------------------------------------------------------------------- |
-| SAMMNEW       | >= 7.1.27.0    | Aplicación web (liquidación, cambio de estado, catálogo de tarifas)        |
+| SAMMNEW       | >= 7.1.28.0    | Aplicación web (liquidación, cambio de estado, catálogo de tarifas)        |
 | SAMM CORE     | >= 7.1.27.0    | Cálculo de la liquidación y de la devolución (`samcore.dll`)               |
 | BASE DE DATOS | Scripts SO_2297 | `SO_2297_1.sql` a `SO_2297_4.sql` (columna `horometro`, SP y periodos de alquiler) |
 
@@ -185,6 +185,8 @@ En la pestaña **Liquidacion**, la columna **Horometro** muestra, para las tarif
 ![Liquidación con tarifas por hora](./img/hourly-rental-liquidation.png)
 
 Al liquidar una tarifa por hora, la **fecha de última liquidación** del equipo queda en la hora exacta de la devolución. Las tarifas por día, semana y mes siguen cerrando a las 23:59 del corte.
+
+Video del procedimiento: [https://www.youtube.com/watch?v=SGjsgGF8nQo](https://www.youtube.com/watch?v=SGjsgGF8nQo)
 
 ## Casos Especiales
 
