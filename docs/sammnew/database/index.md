@@ -127,6 +127,7 @@ Control de acceso, usuarios y perfiles.
 - [seg_cargo](./seguridad/seg_cargo.md) - Cargos laborales
 - [seg_grupo](./seguridad/seg_grupo.md) - Grupos de usuarios
 - [seg_sesion](./seguridad/seg_sesion.md) - Sesiones activas
+- [seg_codigo2FA](./seguridad/seg_codigo2FA.md) - Códigos de verificación en dos pasos
 
 ### 9. Proyectos (pro_*)
 Gestión de proyectos y actividades.
