@@ -12,9 +12,7 @@ Funciona igual que la obligatoriedad de archivos adjuntos (`requiredAttachments`
 
 ## Referencias
 
-- [SO-2252: Configurar como obligatorios los campos de compromisos, recomendaciones y repuestos ejecutados al reportar una OT](https://softwaresamm.atlassian.net/browse/SO-2252)
 - [SO-2295: Exponer obligatoriedad de recomendaciones, compromisos y repuestos en servicios de reporte](https://softwaresamm.atlassian.net/browse/SO-2295)
-- [SO-2296: Exigir recomendaciones, compromisos, repuestos y checklist según configuración del servicio (Utilitario)](https://softwaresamm.atlassian.net/browse/SO-2296)
 
 ## Información de Versiones
 
@@ -91,6 +89,8 @@ EXEC [dbo].[mob_bandejaServicios]
 ```
 
 Confirme que `requiredRecommendations`, `requiredCommitments` y `requiredInstalledSpareParts` devuelven el valor configurado.
+
+Video de apoyo: [https://youtu.be/q3yeHkk_gDc](https://youtu.be/q3yeHkk_gDc)
 
 ## Casos Especiales
 
