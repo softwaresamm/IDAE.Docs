@@ -1,6 +1,6 @@
 ---
 sidebar_position: 9
-release_version: "7.1.27.0"
+release_version: "7.1.28.0"
 release_module: "SAMM New"
 ---
 
@@ -11,29 +11,24 @@ Este documento describe cómo habilitar y usar la **verificación en dos pasos p
 ## Referencias
 
 - [SO-2304: Implementar el manejo de doble factor en SAMM API](https://softwaresamm.atlassian.net/browse/SO-2304)
-- [SO-2305: Implementar el manejo de doble factor en SAMM New](https://softwaresamm.atlassian.net/browse/SO-2305)
 
 ## Información de Versiones
 
 ### Versión de Lanzamiento
 
-:::info **SN 7.1.27.0 · SA 1.2.37.0 (provisional)**
+:::info **SN 7.1.28.0 · SA 1.2.38.0**
 :::
 
 ### Versiones Requeridas
 
 | Aplicación    | Versión Mínima | Descripción                                   |
 | ------------- | -------------- | --------------------------------------------- |
-| SAMMNEW       | >= 7.1.27.0    | Aplicación web (pantalla de verificación)     |
-| SAMMAPI       | >= 1.2.37.0    | API principal                                 |
-| SAMM LOGICA   | >= 5.6.30.2    | Lógica de negocio (parámetro en `enu_config`) |
-| SAMM CORE     | >= 2.0.31.0    | Servicio de códigos de verificación           |
-| CAPA DE DATOS | >= 2.1.23.0    | Acceso a la tabla `seg_codigo2FA`             |
-| BASE DE DATOS | >= C2.1.23.0   | Scripts `SO_2304_1` a `SO_2304_4`             |
-
-:::note Nota
-Las versiones de esta tabla son provisionales hasta que se conozca el release que incluye SO-2304 y SO-2305.
-:::
+| SAMMNEW       | >= 7.1.28.0    | Aplicación web (pantalla de verificación)     |
+| SAMMAPI       | >= 1.2.38.0    | API principal                                 |
+| SAMM LOGICA   | >= 5.6.31.0    | Lógica de negocio (parámetro en `enu_config`) |
+| SAMM CORE     | >= 2.0.33.0    | Servicio de códigos de verificación           |
+| CAPA DE DATOS | >= 2.1.25.0    | Acceso a la tabla `seg_codigo2FA`             |
+| BASE DE DATOS | >= C2.1.25.0   | Scripts `SO_2304_1` a `SO_2304_4`             |
 
 ## Requisitos Previos
 
@@ -44,7 +39,8 @@ Antes de iniciar la configuración, asegúrese de tener:
 - Un usuario con perfil administrador
 - Acceso al menú `configuracion > aplicacion > parametros generales` en SAMM New
 - El correo saliente de la empresa configurado (servidor, remitente, credenciales y puerto en la pestaña **General** de los mismos parámetros)
-- Un correo electrónico válido registrado en cada usuario que vaya a ingresar
+- Un correo electrónico válido registrado en cada usuario que vaya a ingresar, en el campo **Email** de `configuracion > seguridad > usuario`
+- La plantilla del correo de verificación (`plantillaMail.cuerpo_codigo2FA`) cargada en los recursos del ambiente; sin ella, el correo llega con ese texto en lugar del código de 6 dígitos
 
 :::important Importante
 Con el parámetro activo, un usuario **sin correo válido no puede ingresar**: el sistema le muestra un mensaje y debe pedirle al administrador que registre su correo. Antes de activar el parámetro, verifique que los usuarios tengan correo.
@@ -140,7 +136,7 @@ Confirme que:
 
 Revise que:
 
-- El usuario tenga el campo de correo diligenciado en `seg_usuario`
+- El usuario tenga el campo **Email** diligenciado en `configuracion > seguridad > usuario`
 - El correo tenga un formato válido
 - El administrador registre el correo y el usuario vuelva a intentar el ingreso
 
