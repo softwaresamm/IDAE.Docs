@@ -1,6 +1,6 @@
 ---
 sidebar_position: 14
-release_version: "2.3.11.0"
+release_version: "2.3.10.2"
 release_module: "App Técnicos"
 ---
 
@@ -23,21 +23,24 @@ La configuración de base de datos (procedimientos almacenados, categorización 
 
 ### Versión de Lanzamiento
 
-:::info **v2.3.11.0**
-:::
-
-:::warning Versión provisional
-La versión de lanzamiento de la App es provisional y debe confirmarse con el release que incluya SO-2308.
+:::info **v2.3.10.2**
 :::
 
 ### Versiones Requeridas
 
 | Aplicación    | Versión Mínima | Descripción                                          |
 | ------------- | -------------- | ---------------------------------------------------- |
-| APP           | >= 2.3.11.0    | Aplicación móvil                                     |
-| SAMMAPI       | >= 1.2.33.1    | API principal (lista y adjunta los reportes)         |
-| SAMMNEW       | >= 7.1.17.0    | Aplicación web (configuración de secciones)          |
-| BASE DE DATOS | >= C2.1.18.0   | Base de datos                                        |
+| APP           | >= 2.3.10.2    | Aplicación móvil                                     |
+| SAMMAPI       | >= 1.2.38.0    | API principal (lista y adjunta los reportes)         |
+| SAMMNEW       | >= 7.1.28.0    | Aplicación web (configuración de secciones)          |
+| BASE DE DATOS | >= C2.1.25.0   | Base de datos                                        |
+| SAMM LOGICA   | >= 5.6.31.0    | Lógica de negocio                                    |
+| CAPADATOS     | >= 2.1.25.0    | Capa de acceso a datos                               |
+| SAMCORE       | >= 2.0.33.0    | Core del sistema                                     |
+
+:::note Nota
+El componente `recursos` no aplica versión mínima para esta funcionalidad.
+:::
 
 ## Requisitos Previos
 
