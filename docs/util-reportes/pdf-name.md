@@ -1,6 +1,6 @@
 ---
 sidebar_position: 5
-release_version: "v0.3.1"
+release_version: "7.1.28.0"
 release_module: "Utilitario de Reportes"
 slug: /util-reportes/PDF-name
 ---
@@ -23,23 +23,19 @@ Además, cada reporte que se adjunta al correo del reporte técnico (el principa
 
 ### Versión de Lanzamiento
 
-:::info **v0.3.1**
+:::info **SN 7.1.28.0**
 :::
 
 ### Versiones Requeridas
 
-| Aplicación                                 | Versión Mínima | Descripción                                          |
-| ------------------------------------------ | -------------- | ---------------------------------------------------- |
-| SAMMNEW                                    | >= 7.1.10.9    | Aplicación web principal                             |
-| SAMM LOGICA                                | >= 5.6.23.4    | Lógica de negocio                                    |
-| BASE DE DATOS                              | >= C2.1.6.1    | Scripts de configuración de historial                |
-| REPORT SERVICES                            | >= 0.3.1       | Utilitario de Reportes                               |
-| SAMMAPI (nombre por reporte adjunto)       | Por confirmar  | Resuelve el nombre de cada adjunto (SO-2310)         |
-| BASE DE DATOS (nombre por reporte adjunto) | Por confirmar  | Scripts de `capadatos/sps/SO_2310`                   |
-
-:::warning Versiones por confirmar
-Las versiones requeridas para el nombre por reporte adjunto (SO-2310) deben confirmarse con el release que incluya el cambio.
-:::
+| Aplicación      | Versión Mínima | Descripción                                  |
+| --------------- | -------------- | -------------------------------------------- |
+| SAMMNEW         | >= 7.1.28.0    | Aplicación web principal                     |
+| SAMMAPI         | >= 1.2.38.0    | Resuelve el nombre de cada adjunto           |
+| SAMM LOGICA     | >= 5.6.31.0    | Lógica de negocio                            |
+| CAPADATOS       | >= 2.1.25.0    | Capa de acceso a datos                       |
+| SAMCORE         | >= 2.0.33.0    | Core del sistema                             |
+| BASE DE DATOS   | >= C2.1.25.0   | Scripts de `capadatos/sps/SO_2310`           |
 
 ## Requisitos Previos
 
@@ -194,6 +190,8 @@ Una vez completada la configuración:
 3. **Nombres sin pérdida**: Si dos adjuntos resuelven el mismo nombre, ambos llegan, diferenciados con un consecutivo.
 4. **Retrocompatibilidad**: Los procedimientos originales `_nombreArchivoExportar` y `_nombreReporteTecnico` continúan siendo considerados en la lógica de control, y los reportes sin nombre configurado conservan el nombre que tenían.
 
+![Correo del reporte técnico con los adjuntos nombrados según el procedimiento y diferenciados con consecutivo](./img/attachment-report-name-email.png)
+
 ## Resolución de Problemas
 
 ### El PDF se genera con un nombre incorrecto o genérico
@@ -221,6 +219,37 @@ Revise que:
 - El procedimiento por tipo de documento (y `_nombreArchivoExportar`, si lo usa) declare el parámetro nuevo
 - El identificador del reporte en la condición del procedimiento sea el `id` de `rep_reporte` del formato que se adjunta
 - El reporte tenga la columna `tabla` informada en `rep_reporte`
+
+## QA — Pruebas
+
+### Escenario 1: Procedimientos de nombre con el reporte disponible
+
+**Precondiciones:** Scripts de `capadatos/sps/SO_2310` aplicados en la base de datos SN.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Consultar los parámetros de `_GetReportName` y `_GetDocumentReportName` en `sys.parameters` | Ambos procedimientos declaran el parámetro `@IdReport` |
+| 2 | Agregar `@p_id_rep_reporte INT = NULL` a `_nombreArchivoExportar`, según el Paso 4 | El procedimiento se actualiza sin cambiar su lógica y declara `@p_id` y `@p_id_rep_reporte` |
+
+### Escenario 2: Nombre configurado para el reporte adjunto
+
+**Precondiciones:** Regla de correo `9-appSamm` en estrategia `1`, reporte de la regla con `tabla` informada en `rep_reporte` y OT con programación.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Consultar en `rep_reporte` el `id` y la `tabla` del formato que se adjunta al correo | Se identifica el `id` del formato y su `tabla` es `doc_documento` |
+| 2 | Condicionar el nombre en `_nombreArchivoExportar` con el `id` del formato, según el Paso 5 | El procedimiento se actualiza correctamente |
+| 3 | Ejecutar `_GetReportName` con `@Code = 'doc_documento'`, el `id` de la OT y `@IdReport` del formato | **Devuelve el nombre configurado**, por ejemplo `2026.12.12 Informe de Cliente` |
+| 4 | Ejecutar `_GetReportName` con el `id` de un reporte no condicionado | Devuelve el nombre de la lógica anterior |
+| 5 | Reportar la OT desde la App y revisar el correo recibido | **El adjunto llega con el nombre configurado**, sin sufijos técnicos |
+
+### Escenario 3: Nombres repetidos en el mismo correo
+
+**Precondiciones:** Correo del reporte técnico con varios adjuntos que resuelven el mismo nombre.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Reportar la OT con adjuntos que resuelven el mismo nombre | **Llegan todos los adjuntos**, diferenciados como `nombre.pdf` y `nombre (2).pdf` |
 
 ---
 
