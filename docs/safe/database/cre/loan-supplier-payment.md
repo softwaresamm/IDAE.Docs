@@ -13,16 +13,16 @@ Pagos a proveedores hechos con el valor de un crédito: nombre libre del proveed
 
 **Módulo**: Créditos  
 **Nombre en base de datos**: `[cre].[loanSupplierPayment]`  
-**Origen (migración)**: `app_febancol.dbo.SOL_PROVEEDOR (sin migración; solo aplica a créditos creados en la web)`
+**Origen (migración)**: `app_febancol.dbo.SOL_PROVEEDOR`
 
 ## Estructura de la Tabla
 
 | Columna | Tipo | Nulo | Clave | Default | Descripción |
 |---------|------|------|-------|---------|-------------|
 | name | NVARCHAR(500) | ✓ | - | - | Sin uso |
-| id_loan | INT | ✗ | FK | - | Crédito del que sale el pago (cre.loan) |
-| supplierName | NVARCHAR(500) | ✗ | - | - | Nombre del proveedor, texto libre (legado: Proveedor) |
-| amount | INT | ✗ | - | - | Valor pagado al proveedor (legado: Valor) |
+| id_loan | INT | ✗ | FK | - | Crédito del que sale el pago (legado: Idsolicitud, resuelto por código) |
+| supplierName | NVARCHAR(500) | ✗ | - | - | Nombre del proveedor, texto libre (legado: NombreProveedor) |
+| amount | INT | ✗ | - | - | Valor pagado al proveedor (legado: Monto) |
 | appliedDate | DATETIME2(0) | ✓ | - | - | Fecha en que se generó el movimiento de pago; NULL mientras el crédito no esté EN PROCESO |
 
 ### Columnas Estándar
@@ -81,6 +81,9 @@ erDiagram
 
 ## Notas Técnicas
 
+- Se migra con `Migration/36_loanSupplierPayment.sql`, solo inserción (no hay llave natural: un mismo proveedor puede recibir el mismo valor dos veces en un crédito). Se omiten 1.004 de 21.202 renglones cuyo crédito no existe en `cre.loan`.
+- El sistema anterior tiene 293 pagos con valor negativo; se migran tal cual para que la suma por crédito coincida con `cre.loan.supplierPayment`.
+- En lo migrado, `appliedDate` es la fecha de aprobación del crédito si está EN PROCESO o FINALIZADA; con otro estado queda en NULL.
 - Se crea junto con el crédito (SO-2323). Al pasar el crédito a EN PROCESO se genera un movimiento de operación 64 (Pag. Prov.) por cada renglón y se llena `appliedDate`; si ya tiene valor, no se repite.
 - La suma de los pagos a proveedores más el capital recogido no puede superar el monto solicitado del crédito.
 

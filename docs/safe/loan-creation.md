@@ -42,6 +42,7 @@ Antes de crear créditos, asegúrese de tener:
 - Los parámetros de crédito cargados en `cre.loanParameter`, ya sea con la migración `Migration/33_loanParameter.sql` (desde `PARAMETRO` del sistema anterior) o con `DML/08_loanParameter.sql`.
 - Las líneas de crédito configuradas en **Configuración → Catálogos de Créditos → Línea de Crédito**, con su forma de pago, tasa, plazo máximo y marcadas como **Activa**.
 - Un usuario de SAFE con acceso al módulo de **Créditos**.
+- Para que los créditos migrados del sistema anterior conserven el detalle de lo que recogieron y de los proveedores que pagaron, las migraciones `Migration/35_loanPayoff.sql` y `Migration/36_loanSupplierPayment.sql` (SO-2323), que se ejecutan después de `30_loan.sql`.
 
 :::important Importante
 Si `cre.loanParameter` no tiene un registro activo para la empresa, SAFE no puede proyectar ni crear créditos y muestra el error _The loan parameters are not configured for this company_.
@@ -290,6 +291,8 @@ Algunas formas de pago y estados tienen reglas propias.
 | Pago a proveedor            | `supplierPayments`             | Nombre obligatorio (máximo 500 caracteres) y valor mayor a 0                                          |
 | Valor a recibir negativo    | `totalReceived < 0`            | Se bloquea: lo recogido más lo pagado a proveedores no puede superar el monto del crédito             |
 | Repetir EN PROCESO          | `appliedDate`                  | No duplica movimientos ni cancelaciones ya aplicados                                                  |
+| Créditos migrados           | `SOL_RECOGIDA`, `SOL_PROVEEDOR` | Se migra el capital recogido (`TRecogido`) y los pagos a proveedores. Si el crédito está EN PROCESO o FINALIZADA, `appliedDate` es su fecha de aprobación para no repetir lo que el sistema anterior ya aplicó. Se omiten los renglones cuyo crédito no existe en SAFE |
+| Pagos migrados con valor negativo | `amount < 0`             | El sistema anterior tiene 293; se migran tal cual para que la suma por crédito coincida con el total migrado |
 
 ## Resultado Esperado
 

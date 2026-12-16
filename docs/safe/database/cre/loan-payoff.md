@@ -13,16 +13,16 @@ Créditos recogidos (cancelados) con el valor de un crédito nuevo: cada fila un
 
 **Módulo**: Créditos  
 **Nombre en base de datos**: `[cre].[loanPayoff]`  
-**Origen (migración)**: `app_febancol.dbo.SOL_RECOGIDA (sin migración; solo aplica a créditos creados en la web)`
+**Origen (migración)**: `app_febancol.dbo.SOL_RECOGIDA`
 
 ## Estructura de la Tabla
 
 | Columna | Tipo | Nulo | Clave | Default | Descripción |
 |---------|------|------|-------|---------|-------------|
 | name | NVARCHAR(500) | ✓ | - | - | Sin uso |
-| id_loan | INT | ✗ | FK, UQ | - | Crédito nuevo que paga (cre.loan) |
-| id_paidLoan | INT | ✗ | FK, UQ | - | Crédito vigente que se recoge (cre.loan) |
-| capitalAmount | INT | ✗ | - | - | Saldo de capital del crédito recogido al crear el crédito nuevo |
+| id_loan | INT | ✗ | FK, UQ | - | Crédito nuevo que paga (legado: IdSolicitud, resuelto por código) |
+| id_paidLoan | INT | ✗ | FK, UQ | - | Crédito vigente que se recoge (legado: IdSolRecogida, resuelto por código) |
+| capitalAmount | INT | ✗ | - | - | Saldo de capital del crédito recogido al crear el crédito nuevo (legado: TRecogido) |
 | appliedDate | DATETIME2(0) | ✓ | - | - | Fecha en que se aplicó la cancelación; NULL mientras el crédito nuevo no esté EN PROCESO |
 
 ### Columnas Estándar
@@ -89,6 +89,8 @@ erDiagram
 ## Notas Técnicas
 
 - Se crea junto con el crédito nuevo (SO-2323). `capitalAmount` toma el saldo de capital del crédito recogido en ese momento.
+- Se migra con `Migration/35_loanPayoff.sql` y solo el capital recogido (`TRecogido`): no se migran intereses causados, reintegros, seguro ni amparo. Se omiten 788 de 15.682 renglones cuyo crédito nuevo o recogido no existe en `cre.loan`.
+- En lo migrado, `appliedDate` es la fecha de aprobación del crédito nuevo si está EN PROCESO o FINALIZADA, porque el sistema anterior ya aplicó la cancelación; con otro estado queda en NULL y SAFE la aplica al pasar a EN PROCESO.
 - Al pasar el crédito nuevo a EN PROCESO se cancela el saldo vigente del crédito recogido (movimiento de operación 48, cuotas pendientes en PAGADA, saldo 0 y estado FINALIZADA) y se llena `appliedDate`. Si `appliedDate` ya tiene valor, no se vuelve a aplicar.
 - Índice único filtrado sobre (`id_loan`, `id_paidLoan`) para los registros activos: un crédito no se recoge dos veces en el mismo crédito nuevo.
 
