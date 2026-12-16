@@ -8,9 +8,12 @@ release_module: "SAFE"
 
 Este documento describe cómo crear un crédito desde SAFE web, cómo se proyectan sus cuotas y cómo se cambia su estado. Antes de este cambio SAFE solo mostraba los créditos migrados del sistema anterior (`app_febancol`). Ahora el analista registra el crédito, revisa la proyección de capital, interés y saldo de cada cuota, y lo guarda en estado **REGISTRADA** con su plan de pagos. El cálculo es el mismo del sistema anterior (VB6).
 
+Con el valor del crédito nuevo el analista también puede **recoger** (cancelar) créditos vigentes del mismo asociado y **pagar a proveedores**; lo que sobra es el valor que recibe el asociado.
+
 ## Referencias
 
 - [SO-2267: Crear créditos con proyección de cuotas y cambiar su estado en SAFE web](https://softwaresamm.atlassian.net/browse/SO-2267)
+- [SO-2323: Permitir recoger créditos vigentes y pagar proveedores con el valor de un nuevo crédito](https://softwaresamm.atlassian.net/browse/SO-2323)
 
 ## Información de Versiones
 
@@ -26,6 +29,10 @@ Este documento describe cómo crear un crédito desde SAFE web, cómo se proyect
 | SAFE FrontendWeb | >= 0.14.0      | Pantalla **Nuevo crédito** y acción **Cambiar estado** en la lista de créditos                                |
 | SAFE Backend     | >= 0.14.0      | Endpoints de proyección, creación y cambio de estado del crédito                                              |
 | SAFE DB Objects  | >= 0.14.0      | Columna `cre.loan.id_paymentType`, tabla `cre.loanParameter`, SP `cre.loanParameter_next_code` y migración 33 |
+
+:::note Recoger créditos y pagar proveedores (SO-2323)
+Esta parte requiere los tres repositorios con el cambio de SO-2323: los objetos de `IDAE.SAFE.DBObjects` (tablas `cre.loanPayoff` y `cre.loanSupplierPayment`, que deben aplicarse **antes** de desplegar el Backend), `IDAE.SAFE.Backend` e `IDAE.SAFE.FrontendWeb`. La versión de lanzamiento se confirma al liberar el cambio.
+:::
 
 ## Requisitos Previos
 
@@ -60,6 +67,8 @@ La pantalla **Nuevo crédito** usa dos endpoints. `simulate` proyecta las cuotas
 | `firstDueDate`       | Cuerpo | Fecha de la primera cuota (opcional; sin ella se calcula con el día de pago)             |
 | `bonusPaymentAmount` | Cuerpo | Valor pagado con primas; solo para el mixto                                              |
 | `isPayrollDeduction` | Cuerpo | Descontar por nómina                                                                     |
+| `paidOffLoanIds`     | Cuerpo | Ids de los créditos del asociado que el nuevo crédito recoge (opcional)                  |
+| `supplierPayments`   | Cuerpo | Pagos a proveedores, cada uno con `supplierName` y `amount` (opcional)                   |
 
 ### Request
 
@@ -112,6 +121,7 @@ curl --location 'https://[servidor]/safe/api/loan/simulate' \
 - `rate` es la tasa mensual en fracción: la tasa anual de la línea dividida entre 1.200.
 - `installmentAmount` es la cuota mensual. En el pago con primas es el valor de la primera prima (capital + interés).
 - `advanceInterest` es el interés anticipado de la cuota 0 (primas y mixto).
+- `refinancedAmount`, `supplierPaymentAmount` y `totalReceived` desglosan el valor del crédito: capital recogido, pagos a proveedores y valor que recibe el asociado.
   :::
 
 Los otros endpoints son:
@@ -121,6 +131,8 @@ Los otros endpoints son:
 | `POST` | `/safe/api/loan/create`            | Crea el crédito con sus cuotas. Responde `201` con el crédito. |
 | `PUT`  | `/safe/api/loan/{id}/state`        | Cambia el estado. Cuerpo: `idLoanState` y `rejectionReason`.   |
 | `GET`  | `/safe/api/loan-parameter/current` | Devuelve los parámetros de crédito activos de la empresa.      |
+| `GET`  | `/safe/api/loan-payoff/all/id-loan/{idLoan}` | Lista los créditos que recoge el crédito `idLoan`.   |
+| `GET`  | `/safe/api/loan-supplier-payment/all/id-loan/{idLoan}` | Lista los pagos a proveedores del crédito `idLoan`. |
 
 ## Configuración
 
@@ -185,7 +197,43 @@ El cálculo usa tasas nominales y meses de 30 días (año de 360), como el siste
 El seguro de vida no se calcula y el tipo de tasa (anticipada o vencida) de la línea no se usa por ahora.
 :::
 
-### Paso 5: Crear el crédito
+### Paso 5: Recoger créditos y pagar proveedores (opcional)
+
+Debajo de **Descontar por nómina**, el formulario muestra dos secciones. Ambas son opcionales y se diligencian antes de proyectar.
+
+![Formulario Nuevo crédito con las secciones Créditos a recoger y Pagos a proveedores](./img/loan-payoff-form.png)
+
+#### Créditos a recoger
+
+Lista los créditos **EN PROCESO** del asociado, con su saldo de capital y sus cuotas pendientes. Marque los que el crédito nuevo debe cancelar. Si el asociado no tiene créditos en proceso, la sección lo indica.
+
+#### Pagos a proveedores
+
+Haga clic en **Agregar proveedor** y escriba el nombre del proveedor (máximo 500 caracteres) y el valor a pagar. Puede agregar varios renglones y quitarlos con el icono de papelera. Los proveedores son texto libre, como en el sistema anterior: no hay catálogo ni facturas.
+
+![Pago a proveedor con el resumen del valor a recibir](./img/loan-supplier-payment.png)
+
+#### Valor a recibir el asociado
+
+Al elegir créditos o proveedores aparece un resumen:
+
+| Concepto                    | Cálculo                                                          |
+| --------------------------- | ---------------------------------------------------------------- |
+| Créditos recogidos          | Suma del saldo de capital de los créditos marcados               |
+| Pagos a proveedores         | Suma de los valores de los renglones de proveedores              |
+| Valor a recibir el asociado | Monto − créditos recogidos − pagos a proveedores                 |
+
+![Resumen con créditos recogidos y valor a recibir el asociado](./img/loan-payoff-summary.png)
+
+:::important Importante
+Solo se descuenta el **capital** de los créditos recogidos. No se restan los intereses causados, el interés anticipado, el seguro, el amparo ni otros descuentos. Si el valor a recibir queda negativo, el resumen se marca en rojo con el mensaje _Lo recogido y lo pagado a proveedores supera el monto del crédito_ y los botones **Proyectar cuotas** y **Crear crédito** se deshabilitan hasta corregirlo.
+:::
+
+![Valor a recibir negativo: los botones quedan deshabilitados](./img/loan-payoff-negative-remainder.png)
+
+Si cambia de asociado, la selección de créditos a recoger se borra. La proyección de cuotas (Paso 4) muestra el mismo desglose.
+
+### Paso 6: Crear el crédito
 
 El botón **Crear crédito** se habilita solo cuando la proyección corresponde a los datos actuales del formulario; si cambia cualquier dato, debe proyectar de nuevo. Al crear:
 
@@ -195,13 +243,29 @@ El botón **Crear crédito** se habilita solo cuando la proyección corresponde 
 - El monto y el plazo aprobados son iguales a los solicitados.
 - Se guardan todas las cuotas en estado **PENDIENTE**, salvo la cuota 0 (primas y mixto), que queda **PAGADA** como en el sistema anterior.
 - Si algo falla, no se guarda ni el crédito ni sus cuotas.
+- Si eligió créditos a recoger o proveedores, se guardan en `cre.loanPayoff` y `cre.loanSupplierPayment`, y el crédito registra el capital recogido, los pagos a proveedores y el valor a recibir. El saldo de capital de cada crédito recogido lo toma el servidor, nunca el formulario.
+- El servidor rechaza la solicitud si un crédito recogido está repetido, es de otro asociado, no está EN PROCESO o no tiene saldo; si un proveedor no tiene nombre o su valor no es mayor a 0; o si lo recogido más lo pagado a proveedores supera el monto.
 
-### Paso 6: Cambiar el estado de un crédito
+### Paso 7: Cambiar el estado de un crédito
 
 En la lista de créditos, en **Acciones**, haga clic en **Cambiar estado** y seleccione el nuevo estado.
 
 :::important Importante
-Por ahora se permite pasar de cualquier estado a cualquier otro, y lo puede hacer cualquier usuario con acceso al módulo. El flujo de estados con reglas se definirá en otro requerimiento. Cambiar el estado no modifica montos, saldos ni cuotas, y no genera movimientos ni descuentos.
+Por ahora se permite pasar de cualquier estado a cualquier otro, y lo puede hacer cualquier usuario con acceso al módulo. El flujo de estados con reglas se definirá en otro requerimiento. Cambiar el estado no modifica montos, saldos ni cuotas, salvo al pasar a **EN PROCESO** (ver más abajo).
+:::
+
+#### Pasar a EN PROCESO
+
+Al pasar el crédito a **EN PROCESO** SAFE aplica, en una sola transacción, lo registrado en el Paso 5:
+
+1. **Créditos recogidos**: por cada uno, con su saldo de capital vigente en ese momento, genera un movimiento de **Cancelación de Saldo de PTMO** (débito, ligado al crédito recogido), marca sus cuotas pendientes como **PAGADA**, deja su saldo y sus cuotas pendientes en 0 y lo pasa a **FINALIZADA**, con su historial de estados.
+2. **Proveedores**: genera un movimiento **Pag. Prov.** (crédito) por cada renglón.
+3. **Otorgamiento**: genera el movimiento **Otorgamiento de Crédito** (crédito) por el monto del crédito. Se genera una sola vez, también cuando el crédito no recoge ni paga nada.
+
+Cada renglón guarda su fecha de aplicación (`appliedDate`), así que volver a pasar el crédito a EN PROCESO no duplica movimientos ni cancelaciones.
+
+:::warning Atención
+Como se usa el saldo de capital vigente al pasar a EN PROCESO, puede ser menor al mostrado al crear el crédito si el asociado pagó cuotas entremedio. Si con ese saldo lo recogido más los proveedores supera el monto, el cambio de estado se rechaza con un conflicto y no se aplica nada.
 :::
 
 ## Video
@@ -222,6 +286,10 @@ Algunas formas de pago y estados tienen reglas propias.
 | Rechazar un crédito         | `idLoanState = 99` (RECHAZADA) | Exige el motivo del rechazo y lo guarda en el crédito                                                |
 | Aprobar un crédito          | `idLoanState = 3` (APROBADA)   | Guarda la fecha de aprobación con la fecha actual                                                    |
 | Vencimiento en meses cortos | `dueDate`                      | Si el día de pago no existe en el mes (p. ej. 30 de febrero), la cuota vence el último día del mes   |
+| Recoger un crédito          | `paidOffLoanIds`               | Solo créditos EN PROCESO del mismo asociado, con saldo, sin repetir; se cancela el capital al pasar a EN PROCESO |
+| Pago a proveedor            | `supplierPayments`             | Nombre obligatorio (máximo 500 caracteres) y valor mayor a 0                                          |
+| Valor a recibir negativo    | `totalReceived < 0`            | Se bloquea: lo recogido más lo pagado a proveedores no puede superar el monto del crédito             |
+| Repetir EN PROCESO          | `appliedDate`                  | No duplica movimientos ni cancelaciones ya aplicados                                                  |
 
 ## Resultado Esperado
 
@@ -230,8 +298,15 @@ Una vez creado el crédito:
 1. **Crédito registrado**: aparece en la lista de créditos en estado **REGISTRADA**, con su código AAMM-NNNN y su forma de pago.
 2. **Plan de cuotas**: la pestaña **Cuotas** del detalle muestra las cuotas proyectadas, con saldo final en 0 (ver [Cuotas de los Créditos](./loan-installments.md)).
 3. **Cambio de estado**: la acción **Cambiar estado** actualiza el estado en la lista; al rechazar, el detalle muestra el motivo.
+4. **Créditos recogidos y proveedores**: al pasar el crédito a EN PROCESO, los créditos recogidos quedan FINALIZADA con saldo 0 y sus cuotas PAGADA, y aparecen los movimientos de cancelación, de pago a proveedor y de otorgamiento.
 
-Para el detalle de las tablas consulte el diccionario de datos: [`cre.loan`](./database/cre/loan.md) y [`cre.loanParameter`](./database/cre/loan-parameter.md).
+### Movimientos generados
+
+En **Movimientos**, filtrando por el asociado, aparecen los movimientos de la aprobación: el otorgamiento, el pago a proveedor y una cancelación de saldo por cada crédito recogido.
+
+![Movimientos de otorgamiento, pago a proveedor y cancelación de saldo del crédito](./img/loan-payoff-movements.png)
+
+Para el detalle de las tablas consulte el diccionario de datos: [`cre.loan`](./database/cre/loan.md), [`cre.loanParameter`](./database/cre/loan-parameter.md), [`cre.loanPayoff`](./database/cre/loan-payoff.md) y [`cre.loanSupplierPayment`](./database/cre/loan-supplier-payment.md).
 
 ## Resolución de Problemas
 
@@ -263,6 +338,20 @@ Verifique que:
 
 - El plazo sea múltiplo de 6 (6, 12, 18, 24…).
 - El plazo no supere el plazo máximo de la línea elegida.
+
+### No aparece el crédito que quiero recoger
+
+Verifique que:
+
+- El crédito esté en estado **EN PROCESO** y sea del asociado seleccionado.
+- El crédito tenga saldo de capital y cuotas pendientes.
+
+### El valor a recibir sale negativo o el cambio a EN PROCESO se rechaza
+
+Revise que:
+
+- Lo recogido más lo pagado a proveedores no supere el monto del crédito.
+- El saldo de capital de los créditos recogidos no haya cambiado desde que se creó el crédito; al pasar a EN PROCESO se usa el saldo vigente.
 
 ## Errores Conocidos
 
@@ -322,3 +411,19 @@ No aplica para esta funcionalidad.
 | ---- | ------ | ------------------ |
 | 1 | Seleccionar un registro de la grilla y verificar que se permita realizar el cambio de estado del crédito | El sistema permite seleccionar el crédito y acceder a la opción para modificar su estado |
 | 2 | Realizar el cambio de estado de un crédito seleccionado y confirmar la operación | **El sistema actualiza correctamente el estado del crédito** y refleja el cambio en la información del registro |
+
+### Escenario 5: Recoger créditos y pagar proveedores
+
+**Criterio de aceptación:** Como analista de crédito, debería poder seleccionar créditos EN PROCESO del asociado y agregar pagos a proveedores al solicitar un crédito, viendo el valor neto a recibir, y ver que al pasar el crédito a EN PROCESO los recogidos quedan FINALIZADOS con saldo cero y se generan los movimientos, sin duplicarse si se repite el cambio.
+
+**Precondiciones:** Asociado con al menos un crédito EN PROCESO y una línea de crédito disponible.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Nuevo crédito** seleccionar un asociado con créditos EN PROCESO | La sección **Créditos a recoger** lista esos créditos con su saldo de capital |
+| 2 | Marcar un crédito a recoger y agregar un proveedor con nombre y valor | El resumen muestra créditos recogidos, pagos a proveedores y **Valor a recibir el asociado** = monto − recogido − proveedores |
+| 3 | Subir el valor del proveedor hasta que lo recogido más lo pagado supere el monto | El valor a recibir se marca en rojo con el mensaje de error y los botones **Proyectar cuotas** y **Crear crédito** quedan deshabilitados |
+| 4 | Corregir el valor, proyectar las cuotas y crear el crédito | La proyección muestra el desglose y el crédito queda **REGISTRADA** |
+| 5 | Cambiar el estado del crédito a **EN PROCESO** | **El crédito recogido queda FINALIZADA con saldo 0** y sus cuotas PAGADA |
+| 6 | Consultar **Movimientos** del asociado | Aparecen el otorgamiento, el pago a proveedor y la cancelación de saldo por cada crédito recogido |
+| 7 | Cambiar el crédito a otro estado y de nuevo a **EN PROCESO** | No se generan movimientos ni cancelaciones adicionales |
