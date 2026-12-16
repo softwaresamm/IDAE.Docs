@@ -11,7 +11,7 @@ Diccionario de datos de la base de datos `pro_safe` de SAFE (fondo de empleados)
 
 ## Estadísticas
 
-- **Total de tablas**: 35
+- **Total de tablas**: 39
 - **Módulos**: 5
 - **Base de datos**: SQL Server (`pro_safe`)
 
@@ -33,6 +33,7 @@ erDiagram
     aso_associate
     aso_bank
     aso_contractType
+    aso_documentType
     aso_eps
     aso_gender
     aso_housingType
@@ -51,8 +52,11 @@ erDiagram
     cre_loan
     cre_loanInstallment
     cre_loanParameter
+    cre_loanPayoff
     cre_loanPurpose
     cre_loanState
+    cre_loanStateHistory
+    cre_loanSupplierPayment
     cre_paymentType
     mov_associateOtherDiscount
     mov_discount
@@ -70,6 +74,7 @@ erDiagram
     com_city |o--o{ aso_associate : "id_city"
     com_company ||--o{ aso_associate : "id_company"
     aso_contractType ||--o{ aso_associate : "id_contractType"
+    aso_documentType |o--o{ aso_associate : "id_documentType"
     aso_eps ||--o{ aso_associate : "id_eps"
     aso_gender |o--o{ aso_associate : "id_gender"
     aso_housingType ||--o{ aso_associate : "id_housingType"
@@ -90,6 +95,12 @@ erDiagram
     cre_paymentType |o--o{ cre_loan : "id_paymentType"
     cre_installmentState ||--o{ cre_loanInstallment : "id_installmentState"
     cre_loan ||--o{ cre_loanInstallment : "id_loan"
+    cre_loan ||--o{ cre_loanPayoff : "id_loan"
+    cre_loan ||--o{ cre_loanPayoff : "id_paidLoan"
+    cre_loan ||--o{ cre_loanStateHistory : "id_loan"
+    cre_loanState ||--o{ cre_loanStateHistory : "id_loanState"
+    cre_loanState |o--o{ cre_loanStateHistory : "id_previousLoanState"
+    cre_loan ||--o{ cre_loanSupplierPayment : "id_loan"
     aso_associate ||--o{ mov_associateOtherDiscount : "id_associate"
     mov_movementType |o--o{ mov_associateOtherDiscount : "id_movementType"
     mov_operationType |o--o{ mov_associateOtherDiscount : "id_operationType"
@@ -97,6 +108,8 @@ erDiagram
     aso_associate ||--o{ mov_movement : "id_associate"
     mov_discount |o--o{ mov_movement : "id_discount"
     mov_discountImp |o--o{ mov_movement : "id_discountImp"
+    cre_loan |o--o{ mov_movement : "id_loan"
+    cre_loanInstallment |o--o{ mov_movement : "id_loanInstallment"
     mov_movementState ||--o{ mov_movement : "id_movementState"
     mov_movementType ||--o{ mov_movement : "id_movementType"
     mov_operationType ||--o{ mov_movement : "id_operationType"
@@ -117,6 +130,7 @@ Asociados del fondo y sus catálogos de información personal y laboral.
 - [aso.associate](./aso/associate.md) - Asociados del fondo: datos personales, laborales, financieros y de contacto.
 - [aso.bank](./aso/bank.md) - Catálogo de bancos.
 - [aso.contractType](./aso/contract-type.md) - Catálogo de tipos de contrato laboral.
+- [aso.documentType](./aso/document-type.md) - Tabla aso.documentType del módulo Asociados.
 - [aso.eps](./aso/eps.md) - Catálogo de EPS (entidades promotoras de salud).
 - [aso.gender](./aso/gender.md) - Catálogo de géneros.
 - [aso.housingType](./aso/housing-type.md) - Catálogo de tipos de vivienda.
@@ -164,8 +178,11 @@ Líneas de crédito, préstamos de los asociados, sus cuotas y sus catálogos. M
 - [cre.loan](./cre/loan.md) - Créditos (solicitudes de préstamo) de los asociados: condiciones, fechas, saldos, intereses y liquidación.
 - [cre.loanInstallment](./cre/loan-installment.md) - Plan de cuotas de cada crédito, con el estado de cada cuota. Consolida las dos tablas de cuotas del legado.
 - [cre.loanParameter](./cre/loan-parameter.md) - Parámetros para crear créditos de cada empresa: día de pago de las cuotas y consecutivo del código de crédito. Hay un registro activo por empresa (eid).
+- [cre.loanPayoff](./cre/loan-payoff.md) - Créditos recogidos (cancelados) con el valor de un crédito nuevo: cada fila une el crédito nuevo con un crédito vigente del mismo asociado cuyo saldo de capital se cancela.
 - [cre.loanPurpose](./cre/loan-purpose.md) - Catálogo de destinos (finalidad) del crédito. Conserva los ids del sistema legado.
 - [cre.loanState](./cre/loan-state.md) - Catálogo de estados del crédito. Conserva los ids del sistema legado, que no son consecutivos (99 RECHAZADA, 999 CANCELADA POR EL ASOCIADO, 9999 FINALIZADA).
+- [cre.loanStateHistory](./cre/loan-state-history.md) - Tabla cre.loanStateHistory del módulo Créditos.
+- [cre.loanSupplierPayment](./cre/loan-supplier-payment.md) - Pagos a proveedores hechos con el valor de un crédito: nombre libre del proveedor y monto, sin catálogo de proveedores ni facturas.
 - [cre.paymentType](./cre/payment-type.md) - Catálogo de formas de pago de las líneas de crédito. Conserva los ids del sistema legado.
 
 ### Usuarios (`use`)

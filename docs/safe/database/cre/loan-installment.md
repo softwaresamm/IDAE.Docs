@@ -64,8 +64,10 @@ erDiagram
     }
     cre_installmentState
     cre_loan
+    mov_movement
     cre_installmentState ||--o{ cre_loanInstallment : "id_installmentState"
     cre_loan ||--o{ cre_loanInstallment : "id_loan"
+    cre_loanInstallment |o--o{ mov_movement : "id_loanInstallment"
 ```
 
 ## Relaciones
@@ -79,7 +81,9 @@ erDiagram
 
 ### Relaciones Entrantes
 
-*Ninguna tabla referencia a esta tabla.*
+| Tabla | Columna | Constraint |
+|-------|---------|------------|
+| [`mov.movement`](../mov/movement.md) | id_loanInstallment | `FK__mov__movement__id_loanInstallment` |
 
 ## Objetos Relacionados
 

@@ -42,16 +42,32 @@ erDiagram
     cre_loanParameter {
         int id PK
     }
+    cre_loanPayoff {
+        int id PK
+        int id_loan FK,UK
+        int id_paidLoan FK,UK
+    }
     cre_loanPurpose {
         int id PK
     }
     cre_loanState {
         int id PK
     }
+    cre_loanStateHistory {
+        int id PK
+        int id_loan FK
+        int id_previousLoanState FK
+        int id_loanState FK
+    }
+    cre_loanSupplierPayment {
+        int id PK
+        int id_loan FK
+    }
     cre_paymentType {
         int id PK
     }
     aso_associate
+    mov_movement
     cre_interestRateType ||--o{ cre_creditLine : "id_interestRateType"
     cre_loanPurpose |o--o{ cre_creditLine : "id_loanPurpose"
     cre_paymentType ||--o{ cre_creditLine : "id_paymentType"
@@ -62,6 +78,14 @@ erDiagram
     cre_paymentType |o--o{ cre_loan : "id_paymentType"
     cre_installmentState ||--o{ cre_loanInstallment : "id_installmentState"
     cre_loan ||--o{ cre_loanInstallment : "id_loan"
+    cre_loan ||--o{ cre_loanPayoff : "id_loan"
+    cre_loan ||--o{ cre_loanPayoff : "id_paidLoan"
+    cre_loan ||--o{ cre_loanStateHistory : "id_loan"
+    cre_loanState ||--o{ cre_loanStateHistory : "id_loanState"
+    cre_loanState |o--o{ cre_loanStateHistory : "id_previousLoanState"
+    cre_loan ||--o{ cre_loanSupplierPayment : "id_loan"
+    cre_loan |o--o{ mov_movement : "id_loan"
+    cre_loanInstallment |o--o{ mov_movement : "id_loanInstallment"
 ```
 
 ---

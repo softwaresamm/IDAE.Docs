@@ -72,6 +72,8 @@ erDiagram
 | [`aso.bank`](../aso/bank.md) | id_user_modifier | `FK__aso__bank__id_user_modifier` |
 | [`aso.contractType`](../aso/contract-type.md) | id_user_creator | `FK__aso__contractType__id_user_creator` |
 | [`aso.contractType`](../aso/contract-type.md) | id_user_modifier | `FK__aso__contractType__id_user_modifier` |
+| [`aso.documentType`](../aso/document-type.md) | id_user_creator | `FK__aso__documentType__id_user_creator` |
+| [`aso.documentType`](../aso/document-type.md) | id_user_modifier | `FK__aso__documentType__id_user_modifier` |
 | [`aso.eps`](../aso/eps.md) | id_user_creator | `FK__aso__eps__id_user_creator` |
 | [`aso.eps`](../aso/eps.md) | id_user_modifier | `FK__aso__eps__id_user_modifier` |
 | [`aso.gender`](../aso/gender.md) | id_user_creator | `FK__aso__gender__id_user_creator` |
@@ -108,10 +110,16 @@ erDiagram
 | [`cre.loanInstallment`](../cre/loan-installment.md) | id_user_modifier | `FK__cre__loanInstallment__id_user_modifier` |
 | [`cre.loanParameter`](../cre/loan-parameter.md) | id_user_creator | `FK__cre__loanParameter__id_user_creator` |
 | [`cre.loanParameter`](../cre/loan-parameter.md) | id_user_modifier | `FK__cre__loanParameter__id_user_modifier` |
+| [`cre.loanPayoff`](../cre/loan-payoff.md) | id_user_creator | `FK__cre__loanPayoff__id_user_creator` |
+| [`cre.loanPayoff`](../cre/loan-payoff.md) | id_user_modifier | `FK__cre__loanPayoff__id_user_modifier` |
 | [`cre.loanPurpose`](../cre/loan-purpose.md) | id_user_creator | `FK__cre__loanPurpose__id_user_creator` |
 | [`cre.loanPurpose`](../cre/loan-purpose.md) | id_user_modifier | `FK__cre__loanPurpose__id_user_modifier` |
 | [`cre.loanState`](../cre/loan-state.md) | id_user_creator | `FK__cre__loanState__id_user_creator` |
 | [`cre.loanState`](../cre/loan-state.md) | id_user_modifier | `FK__cre__loanState__id_user_modifier` |
+| [`cre.loanStateHistory`](../cre/loan-state-history.md) | id_user_creator | `FK__cre__loanStateHistory__id_user_creator` |
+| [`cre.loanStateHistory`](../cre/loan-state-history.md) | id_user_modifier | `FK__cre__loanStateHistory__id_user_modifier` |
+| [`cre.loanSupplierPayment`](../cre/loan-supplier-payment.md) | id_user_creator | `FK__cre__loanSupplierPayment__id_user_creator` |
+| [`cre.loanSupplierPayment`](../cre/loan-supplier-payment.md) | id_user_modifier | `FK__cre__loanSupplierPayment__id_user_modifier` |
 | [`cre.paymentType`](../cre/payment-type.md) | id_user_creator | `FK__cre__paymentType__id_user_creator` |
 | [`cre.paymentType`](../cre/payment-type.md) | id_user_modifier | `FK__cre__paymentType__id_user_modifier` |
 | [`mov.associateOtherDiscount`](../mov/associate-other-discount.md) | id_user_creator | `FK__mov__associateOtherDiscount__id_user_creator` |
