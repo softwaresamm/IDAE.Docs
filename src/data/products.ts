@@ -267,6 +267,11 @@ export const products: Product[] = [
     docLink: "/docs/app-tecnicos",
     releases: [
       {
+        version: "2.3.10.2",
+        date: "2026-12-17",
+        href: "/blog/app-tecnicos-v2-3-10-2",
+      },
+      {
         version: "2.3.9.0",
         date: "2026-11-23",
         href: "/blog/app-tecnicos-v2-3-9-0",
