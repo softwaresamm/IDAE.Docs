@@ -25,6 +25,12 @@ La versión **4.6.0** del Utilitario de Reporte Técnico muestra los repuestos p
 | ---------- | -------------- |
 | SAMMAPI | 1.2.38.0 |
 
+## Documentación
+- [Mostrar Repuestos Planeados de la OT en el Utilitario de Reporte Técnico](/docs/app-tecnicos/preloading-of-spare-parts-from-work-order) (SO-2178)
+- [Obligatoriedad de Recomendaciones, Compromisos y Repuestos Ejecutados](/docs/app-tecnicos/required-report-sections) (SO-2295)
+- [Obligatoriedad de Recomendaciones, Compromisos, Repuestos y Lista de Chequeo](/docs/util-reportetecnico/required-report-sections) (SO-2295, SO-2296)
+- [Agregar Campo de Observaciones y Filtrar Clasificación según Tipo de Documento en Repuestos Sugeridos](/docs/util-reportetecnico/suggested-parts-notes-classification) (SO-2222)
+
 ## Referencias
 - [SO-2222: Repuestos sugeridos](https://softwaresamm.atlassian.net/browse/SO-2222)
 - [SO-2178: Repuestos planeados de la OT](https://softwaresamm.atlassian.net/browse/SO-2178)
