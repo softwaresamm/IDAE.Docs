@@ -38,6 +38,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 El historial empieza a registrarse desde la actualización. Los créditos creados o modificados antes no tienen historial: el aplicativo anterior no guardaba los cambios de estado, por lo que no hay información que migrar.
 :::
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Actualizar la base de datos
@@ -61,6 +65,10 @@ El detalle de las columnas y relaciones está en el diccionario de datos: [cre.l
 
 1. Ingrese a **Cartera y Créditos > Créditos** y abra el detalle del crédito.
 2. Seleccione la pestaña **Historial de estados**.
+
+## Video
+
+- [Video: Historial de cambios de estado de los créditos](https://youtu.be/fYpjes5-KIU)
 
 ## Casos Especiales
 
@@ -99,3 +107,42 @@ Verifique que:
 ### Un cambio de estado no aparece en el historial
 
 Confirme que el cambio se hizo desde la aplicación (acción de cambiar estado, creación del crédito o pago de cuotas). Los cambios hechos directamente en la base de datos no se registran.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Registro de cada cambio de estado
+
+**Criterio de aceptación:** Como analista de crédito Debería ver que cada cambio de estado del crédito queda registrado con estado anterior, estado nuevo, fecha y usuario Para auditar el ciclo de vida del crédito.
+
+**Precondiciones:** Base de datos con los objetos de `cre.loanStateHistory` y un usuario autorizado en SAFE.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Crear un crédito nuevo desde **Cartera y Créditos > Créditos > Nuevo crédito** | Se registra **— → REGISTRADA**, con fecha, hora y usuario |
+| 2 | Cambiar el estado del crédito a **APROBADA** con la acción **Cambiar estado** | Se registra **REGISTRADA → APROBADA**, con fecha, hora y usuario |
+
+### Escenario 2: Consulta del historial en el detalle del crédito
+
+**Criterio de aceptación:** Como analista de crédito Debería consultar el historial de estados en el detalle del crédito, ordenado del más reciente al más antiguo Para conocer su trazabilidad sin consultar la base de datos.
+
+**Precondiciones:** Crédito con varios cambios de estado registrados.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir el detalle del crédito y seleccionar la pestaña **Historial de estados** | Se muestran la fecha, el estado anterior, el estado nuevo, el usuario y el motivo del rechazo de cada cambio |
+| 2 | Revisar el orden de los registros | **Los cambios aparecen del más reciente al más antiguo** |
+
+### Escenario 3: Motivo de rechazo en el historial
+
+**Criterio de aceptación:** Como analista de crédito Debería ver en el historial el motivo de rechazo cuando el cambio fue a RECHAZADA Para conocer la razón de la decisión.
+
+**Precondiciones:** Crédito en estado **APROBADA**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Cambiar el estado del crédito a **RECHAZADA** y escribir el **Motivo del rechazo** | El crédito queda en estado **RECHAZADA** |
+| 2 | Revisar la pestaña **Historial de estados** | El registro **APROBADA → RECHAZADA** muestra el motivo del rechazo; los demás cambios muestran — |
