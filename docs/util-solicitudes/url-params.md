@@ -126,6 +126,8 @@ Reglas de combinación:
 La URL que el usuario ya tiene publicada no cambia; la aplicación agrega los parámetros en la barra de direcciones al cargar.
 :::
 
+![Formulario de solicitud con parámetros de URL: Medio de solo lectura con valor Web; Departamento y Zona ocultos](./img/service-request-url-parameters.png)
+
 ## Casos Especiales
 
 :::note Comportamientos Predefinidos
@@ -174,3 +176,49 @@ Revise que:
 
 - La URL no trae un parámetro para el mismo `id` de campo (con cualquier prefijo), ya que el de la URL tiene prioridad
 - La URL no incluye `qr`, que predomina sobre la convención de parámetros
+
+## QA — Pruebas
+
+### Escenario 1: Ingreso por la URL publicada sin parámetros
+
+**Criterio de aceptación:** Como cliente final, debería poder ingresar por la URL publicada sin parámetros, para que el formulario se configure según los valores por defecto.
+
+**Precondiciones:** Aplicación desplegada con `REACT_APP_DEFAULT_URL_PARAMS="h_id_departamentoSolicitud=1&h_id_zona=3&r_id_medioSolicitud=5"`.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir la URL publicada sin parámetros (`/react/solicitud/`) | La barra de direcciones muestra los parámetros de la variable de entorno |
+| 2 | Revisar los campos del formulario | **Departamento y Zona quedan ocultos** con los valores `1` y `3`, y **Medio queda de solo lectura** con el valor Web (`5`) |
+
+### Escenario 2: Variable de entorno vacía
+
+**Criterio de aceptación:** Como administrador, debería poder dejar la variable vacía, para que el comportamiento actual no cambie.
+
+**Precondiciones:** Aplicación desplegada con `REACT_APP_DEFAULT_URL_PARAMS` vacía.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir la URL publicada sin parámetros (`/react/solicitud/`) | La barra de direcciones no cambia |
+| 2 | Revisar los campos del formulario | **El formulario funciona como siempre**, sin campos ocultos ni de solo lectura por parámetros |
+
+### Escenario 3: Prioridad de los parámetros de la URL
+
+**Criterio de aceptación:** Como usuario, debería poder abrir una URL con parámetros propios, para que prevalezcan sobre los configurados por defecto.
+
+**Precondiciones:** Aplicación desplegada con la variable del Escenario 1.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir `/react/solicitud/?r_id_medioSolicitud=1` | **Prevalece el parámetro de la URL**: Medio queda de solo lectura con el valor Teléfono (`1`). Departamento y Zona toman los valores por defecto |
+| 2 | Abrir `/react/solicitud/?h_id_medioSolicitud=1` | Medio queda oculto con el valor `1` y no se agrega `r_id_medioSolicitud=5`, porque la comparación se hace por el `id` del campo sin importar el prefijo |
+
+### Escenario 4: Uso de `qr` con parámetros por defecto
+
+**Criterio de aceptación:** Como usuario, debería poder usar `qr` junto con los parámetros por defecto, para que el flujo de código QR siga funcionando.
+
+**Precondiciones:** Aplicación desplegada con la variable del Escenario 1 y una URL de código QR.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir la URL del formulario con el parámetro `qr` | El parámetro `qr` se conserva en la URL |
+| 2 | Continuar con el flujo del código QR | **El flujo del código QR funciona como siempre**; el `qr` predomina sobre la convención de parámetros |
