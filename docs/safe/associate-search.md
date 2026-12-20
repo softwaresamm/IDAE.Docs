@@ -32,6 +32,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 - La aplicación actualizada a la versión mínima indicada en la tabla anterior
 - Un usuario autorizado para ingresar a la plataforma
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Actualizar la aplicación
@@ -48,6 +52,10 @@ Esta funcionalidad no requiere configuración ni cambios en la base de datos. Ap
 :::tip Consejo
 En los campos de selección de asociado, escriba al menos **3 caracteres** para iniciar la búsqueda. Se muestran hasta 20 resultados; si no aparece el asociado, escriba más del documento o del nombre.
 :::
+
+## Video
+
+- [Video: Buscar asociados por documento y nombre](https://youtu.be/1gPJ_fYWDZ8)
 
 ## Casos Especiales
 
@@ -85,3 +93,43 @@ Verifique que:
 ### Aparecen demasiados resultados
 
 Escriba más palabras del nombre o más dígitos del documento: los campos de selección muestran solo los primeros 20 resultados.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Buscador del nuevo crédito
+
+**Criterio de aceptación:** Como usuario de SAFE Debería encontrar un asociado escribiendo su número de documento o parte de su nombre en el buscador del nuevo crédito Para seleccionarlo sin conocer su documento exacto.
+
+**Precondiciones:** Usuario autorizado en SAFE.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Cartera y Créditos > Créditos > Nuevo**, escribir parte del documento en el campo **Asociado** (ej. `1026250`) | Se listan los asociados cuyo documento contiene el texto escrito |
+| 2 | Escribir parte del nombre en el campo **Asociado** (ej. `juan osorio`) | Se listan los asociados cuyo nombre contiene todas las palabras, en cualquier orden |
+
+### Escenario 2: Buscador del listado de asociados
+
+**Criterio de aceptación:** Como usuario de SAFE Debería filtrar el listado de asociados escribiendo documento o nombre en el buscador Para ubicar al asociado rápidamente.
+
+**Precondiciones:** Usuario autorizado en SAFE.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Asociados > Listado**, escribir parte del nombre en el buscador (ej. `buitrago`) | El listado muestra los asociados cuyo nombre contiene el texto |
+| 2 | Escribir el número de documento en el buscador | El listado muestra al asociado con ese documento |
+
+### Escenario 3: Mismo comportamiento en los demás buscadores
+
+**Criterio de aceptación:** Como usuario de SAFE Debería encontrar el mismo comportamiento de búsqueda en los demás buscadores de asociados de la aplicación Para tener una experiencia consistente.
+
+**Precondiciones:** Usuario autorizado en SAFE.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En el buscador de **Cartera y Créditos > Créditos**, escribir parte del nombre del asociado | Se listan los créditos de los asociados cuyo nombre contiene las palabras |
+| 2 | En el campo **Asociado** de **Nuevo movimiento**, escribir menos de 3 caracteres y luego parte del nombre | Con menos de 3 caracteres no se busca; con el nombre se obtienen **los mismos resultados que en el nuevo crédito** |
+| 3 | En el campo **Asociado** del filtro avanzado de **Movimientos**, escribir parte del documento | Se listan los asociados cuyo documento contiene el texto escrito |
