@@ -36,6 +36,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 - La migración `Migration/34_documentType.sql` ejecutada después de `17_associate.sql`
 - Un usuario autorizado para ingresar a **Preferencias**
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Desplegar la base de datos y ejecutar la migración
@@ -63,6 +67,10 @@ El código del tipo de documento es único entre los registros activos. Si inten
 | **Asociados > Nuevo / Editar**            | Campo **Tipo de Documento**, con los tipos del catálogo; un asociado nuevo inicia en CC |
 | **Asociados > Detalle**                   | Muestra el nombre del tipo de documento del catálogo       |
 | **Asociados > Listado > Filtro avanzado** | Filtro **Tipo de documento**                               |
+
+## Video
+
+- [Video: Catálogo de tipos de documento](https://youtu.be/-g0YM6Yec3A)
 
 ## Casos Especiales
 
@@ -96,3 +104,54 @@ Verifique que:
 ### Un asociado aparece sin tipo de documento
 
 Verifique que la migración `Migration/34_documentType.sql` se haya ejecutado en la base de datos del ambiente.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Administración del catálogo en Preferencias
+
+**Criterio de aceptación:** Como administrador de SAFE Debería crear, editar y desactivar tipos de documento desde Preferencias Para mantener el catálogo sin depender de cambios en el sistema.
+
+**Precondiciones:** Migración `Migration/34_documentType.sql` ejecutada y usuario con acceso a **Preferencias**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Ingresar a **Preferencias > Catálogos de Configuración General > Tipo de Documento** | Se listan los tipos base CC, CE, TI y PA |
+| 2 | Crear un tipo con un código que ya existe (ej. `CC`) | Se muestra: *Ya existe un tipo de documento con este código. El código del tipo de documento es único.* |
+| 3 | Crear un tipo con código y nombre nuevos (ej. `TST` · Tipo de prueba) | El tipo se guarda y aparece en el catálogo |
+| 4 | Editar el nombre del tipo creado | El catálogo muestra el nombre actualizado |
+| 5 | Usar la acción **Eliminar** del tipo creado y confirmar | El tipo deja de aparecer en el catálogo |
+
+### Escenario 2: Tipo de documento al crear o editar un asociado
+
+**Criterio de aceptación:** Como usuario de SAFE Debería seleccionar el tipo de documento desde el catálogo al crear o editar un asociado Para registrar un valor válido y consistente.
+
+**Precondiciones:** Catálogo de tipos de documento con registros activos.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Ingresar a **Asociados > Nuevo** y desplegar **Tipo de Documento** | Se listan los tipos del catálogo y el asociado nuevo inicia en **Cédula de Ciudadanía** |
+| 2 | Abrir **Editar** de un asociado y desplegar **Tipo de Documento** | Se listan los tipos del catálogo, con el tipo actual del asociado seleccionado |
+
+### Escenario 3: Filtro por tipo de documento
+
+**Criterio de aceptación:** Como usuario de SAFE Debería filtrar el listado de asociados por tipo de documento en el filtro avanzado Para consultar asociados por ese criterio.
+
+**Precondiciones:** Asociados con distintos tipos de documento.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Asociados > Listado > Filtrar**, elegir un **Tipo de documento** (ej. Cédula de Extranjería) y aplicar | **El listado muestra solo los asociados de ese tipo** |
+
+### Escenario 4: Asociados existentes enlazados al catálogo
+
+**Criterio de aceptación:** Como usuario de SAFE Debería ver los asociados existentes con su tipo de documento asignado al catálogo Para no perder la información registrada.
+
+**Precondiciones:** Asociados registrados antes de la migración.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir **Ver detalles** de un asociado existente | El detalle muestra el nombre del tipo de documento del catálogo (ej. Cédula de Extranjería) |
