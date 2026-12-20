@@ -38,6 +38,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 Solo se listan y se pagan los créditos en estado **EN PROCESO**. Un crédito recién creado queda en estado **REGISTRADA** y no aparece para pago: primero debe cambiarse su estado a **EN PROCESO** desde **Cartera y Créditos > Créditos**, con la acción de cambiar estado.
 :::
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Actualizar la base de datos
@@ -81,6 +85,10 @@ El detalle de las columnas y relaciones está en el diccionario de datos: [mov.m
 :::tip Consejo
 Se puede registrar solo el pago de cuotas, sin seleccionar otros descuentos.
 :::
+
+## Video
+
+- [Video: Pagar cuotas de créditos desde los movimientos del asociado](https://youtu.be/ROxZ445bNus)
 
 ## Casos Especiales
 
@@ -143,3 +151,69 @@ Confirme si el movimiento pagó una cuota de crédito (su detalle muestra **Pago
 ### Error al pagar: la cuota ya no está pendiente
 
 Confirme que otra persona no haya pagado la misma cuota mientras se diligenciaba el formulario. Recargue la página para ver las cuotas pendientes actualizadas.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Créditos EN PROCESO y selección de cuotas en orden
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería ver, al crear un movimiento, los créditos EN PROCESO del asociado con sus cuotas pendientes, y que al seleccionar una cuota queden seleccionadas también las anteriores Para registrar pagos de cuotas completas y en orden.
+
+**Precondiciones:** Asociado con créditos en estado **EN PROCESO** y cuotas pendientes.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir **Nuevo movimiento** y seleccionar el asociado | La sección **Créditos** lista solo los créditos **EN PROCESO** con sus cuotas pendientes y los ahorros disponibles |
+| 2 | Marcar la cuota N° 4 de un crédito | Quedan marcadas también las cuotas N° 1 a N° 3 |
+| 3 | Desmarcar la cuota N° 2 | Se desmarcan también las cuotas siguientes |
+
+### Escenario 2: Actualización del crédito
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería ver, al confirmar el pago, las cuotas en estado PAGADA y el crédito con el saldo de capital, el interés pagado, las cuotas pendientes y las fechas de pago actualizados, y FINALIZADA cuando no queden cuotas Para mantener la cartera del asociado al día.
+
+**Precondiciones:** Pago de cuotas registrado con **Crear**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Revisar la pestaña **Cuotas** del crédito en **Cartera y Créditos > Créditos** | Las cuotas pagadas quedan en estado **PAGADA** |
+| 2 | Revisar el **Detalle** del crédito | Se actualizan el saldo de capital, los intereses pagados, las cuotas pendientes, la próxima cuota y el último pago |
+| 3 | Pagar la última cuota pendiente de un crédito | **El crédito pasa a FINALIZADA** con saldo $ 0 y deja de listarse en **Nuevo movimiento** |
+
+### Escenario 3: Movimientos enlazados a la cuota
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería encontrar, por cada cuota pagada, un movimiento de capital y uno de interés enlazados al crédito y a la cuota Para trazar qué movimiento pagó cada cuota.
+
+**Precondiciones:** Pago de cuotas registrado.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Revisar **Movimientos** del asociado | Por cada cuota hay un movimiento **Cuota Capital (DEBITO)** y uno **Cuota Interes (CREDITO)**, con el número de cuota y el crédito en el concepto y el código del crédito como referencia |
+| 2 | Revisar la cuota con interés $ 0 | Solo se genera el movimiento de capital |
+| 3 | Abrir **Ver detalles** de un movimiento de cuota | Se muestra el bloque **Pago de crédito** con el crédito que pagó |
+
+### Escenario 4: Pago con ahorros
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería poder pagar las cuotas con los ahorros del asociado, y recibir un rechazo cuando los ahorros no alcancen Para usar los ahorros como fuente de pago sin dejarlos en negativo.
+
+**Precondiciones:** Asociado con ahorros disponibles mayores a $ 0.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Marcar cuotas por un total mayor a los ahorros disponibles y activar **Pagar con ahorros** | Se muestra el aviso: *Los ahorros no alcanzan para el traslado* |
+| 2 | Presionar **Crear** | **El pago se rechaza** con el mensaje de validación: *Los ahorros del asociado ($ 345.253) no alcanzan para el traslado de $ 350.508* |
+| 3 | Dejar cuotas por un total menor a los ahorros, con **Pagar con ahorros** activo, y presionar **Crear** | Se registra un **TRASLADO A PRESTAMO (DEBITO)** por cuota, además de los de capital e interés |
+| 4 | Abrir de nuevo **Nuevo movimiento** con el asociado | Los ahorros disponibles se descuentan con el total trasladado |
+
+### Escenario 5: Movimientos de solo lectura
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería ver que los movimientos que pagaron una cuota no se pueden editar ni eliminar Para evitar descuadres entre los movimientos y el estado del crédito.
+
+**Precondiciones:** Pago de cuotas registrado.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Revisar las acciones del listado de **Movimientos** | **Los movimientos que pagaron una cuota solo tienen Ver detalles**; los demás muestran editar y eliminar |
+| 2 | Abrir el detalle de un movimiento de cuota | Se indica: *Este movimiento pagó una cuota y no se puede editar ni eliminar* |
