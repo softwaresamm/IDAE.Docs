@@ -33,6 +33,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 - La aplicación actualizada a la versión mínima indicada en la tabla anterior
 - Un usuario autorizado para ingresar a **Preferencias**
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Actualizar la aplicación
@@ -69,6 +73,10 @@ Los siguientes campos usan el formato de moneda de la aplicación (pesos colombi
 - En el formulario se muestran con separador de miles; al editar el campo solo se aceptan dígitos.
 - Tasas, plazos, porcentajes y días se mantienen como números sin formato de moneda.
 
+## Video
+
+- [Video: Formato de moneda y filtros de los catálogos de Preferencias](https://youtu.be/r_srRqZ0PgA)
+
 ## Casos Especiales
 
 | Caso                                              | Resultado                                                          |
@@ -88,3 +96,52 @@ Una vez actualizada la aplicación:
 ### El filtro no encuentra un registro
 
 Verifique que todas las palabras escritas aparezcan en alguna columna visible del listado; una palabra que no esté en ninguna columna descarta el registro.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Valor de Otros descuentos con formato de moneda
+
+**Criterio de aceptación:** Como administrador de SAFE Debería ver y digitar el campo Valor de Otros descuentos con el mismo formato de moneda que el resto de la aplicación Para evitar errores al ingresar montos.
+
+**Precondiciones:** Usuario autorizado para ingresar a **Preferencias** y registros en **Otros descuentos**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Ingresar a **Preferencias > Otros Descuentos** | **El Valor se muestra en formato de moneda** en el listado |
+| 2 | Abrir el detalle de un registro | El Valor se muestra en formato de moneda |
+| 3 | Editar el registro | El Valor se muestra con separador de miles |
+| 4 | Digitar en el Valor números junto con letras o signos | **Solo se aceptan los dígitos** |
+| 5 | Salir del campo | El Valor queda con separador de miles |
+
+### Escenario 2: Filtros de los listados de Preferencias
+
+**Criterio de aceptación:** Como administrador de SAFE Debería obtener resultados filtrados al usar los filtros de los listados de Preferencias, como Líneas de crédito Para encontrar registros del catálogo.
+
+**Precondiciones:** Registros en los catálogos de **Preferencias**, como **Otros Descuentos** y **Línea de Crédito**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Otros Descuentos**, filtrar por parte del nombre o por un valor tal como se muestra en el listado | Se muestran solo los registros que coinciden |
+| 2 | En **Línea de Crédito**, filtrar por el código de una línea | **Se muestra solo la línea con ese código** |
+| 3 | Filtrar por un tipo de tasa | Se muestran solo las líneas con ese tipo de tasa |
+| 4 | Filtrar por varias palabras | Se muestran las líneas que contienen todas las palabras en alguna de sus columnas |
+| 5 | Filtrar por el valor **Sí** o **No** de la columna Activa, junto con un código | Se muestran solo las líneas activas o inactivas, según corresponda |
+| 6 | Escribir en el filtro, cerrarlo sin aplicar y volver a abrirlo | Se muestra el filtro aplicado, no el texto sin aplicar |
+| 7 | Hacer clic en **Limpiar** | Se quita el filtro y se muestra el listado completo |
+
+### Escenario 3: Campos de moneda de los demás catálogos
+
+**Criterio de aceptación:** Como administrador de SAFE Debería ver los campos de moneda de los demás catálogos con el mismo formato Para tener una experiencia consistente.
+
+**Precondiciones:** Usuario autorizado para ingresar a **Preferencias**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Editar una **Línea de Crédito** sin valor en **Monto máximo a solicitar** | El campo se muestra vacío, no en 0 |
+| 2 | Digitar el **Monto máximo a solicitar** y el **Valor de las cesantías** | **Quedan con separador de miles** |
+| 3 | Revisar los campos de tasas, plazos, porcentajes y días | Se mantienen como números, sin formato de moneda |
+| 4 | En **Descuento Importado**, digitar el **Valor** con letras o signos | Solo se aceptan los dígitos y queda con separador de miles |
