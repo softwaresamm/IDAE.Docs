@@ -52,6 +52,7 @@ erDiagram
         int id PK
     }
     aso_associate
+    mov_movement
     cre_interestRateType ||--o{ cre_creditLine : "id_interestRateType"
     cre_loanPurpose |o--o{ cre_creditLine : "id_loanPurpose"
     cre_paymentType ||--o{ cre_creditLine : "id_paymentType"
@@ -62,6 +63,8 @@ erDiagram
     cre_paymentType |o--o{ cre_loan : "id_paymentType"
     cre_installmentState ||--o{ cre_loanInstallment : "id_installmentState"
     cre_loan ||--o{ cre_loanInstallment : "id_loan"
+    cre_loan |o--o{ mov_movement : "id_loan"
+    cre_loanInstallment |o--o{ mov_movement : "id_loanInstallment"
 ```
 
 ---
