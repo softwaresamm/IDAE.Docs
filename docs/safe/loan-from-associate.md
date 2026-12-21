@@ -33,6 +33,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 - La aplicación actualizada a la versión mínima indicada en la tabla anterior
 - Un usuario autorizado para crear créditos
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Actualizar la aplicación
@@ -45,6 +49,10 @@ Esta funcionalidad no requiere configuración ni cambios en la base de datos ni 
 2. Haga clic en **Nuevo crédito**. El campo **Asociado** ya muestra el documento y el nombre del asociado.
 3. Diligencie el crédito y créelo, o cancele.
 4. En ambos casos (crear, **Cancelar** o **Volver**) la aplicación regresa al listado de créditos del asociado.
+
+## Video
+
+- [Video: Conservar el asociado al crear un crédito desde sus créditos](https://youtu.be/7u7E_YAgcUw)
 
 ## Casos Especiales
 
@@ -67,3 +75,43 @@ Una vez actualizada la aplicación:
 ### El formulario no trae el asociado
 
 Verifique que ingresó por el ícono **Créditos** del asociado (la dirección debe incluir `?associateId=`) y que el listado sigue filtrado por ese asociado.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Asociado precargado al crear el crédito desde el asociado
+
+**Criterio de aceptación:** Como analista de crédito Debería ver el asociado ya seleccionado al crear un crédito desde los créditos de un asociado Para no tener que buscarlo de nuevo.
+
+**Precondiciones:** Usuario autorizado para crear créditos y un asociado registrado.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Asociados > Listado**, hacer clic en el ícono **Créditos** del asociado | Se abre el listado de créditos filtrado por ese asociado y la dirección incluye `?associateId=` |
+| 2 | Hacer clic en **Nuevo crédito** | **El campo Asociado ya muestra el documento y el nombre del asociado** |
+
+### Escenario 2: Regreso al listado del asociado al crear o cancelar
+
+**Criterio de aceptación:** Como analista de crédito Debería regresar al listado de créditos filtrado por el asociado al crear o cancelar un crédito iniciado desde ese asociado Para continuar trabajando en su contexto.
+
+**Precondiciones:** Formulario **Nuevo crédito** abierto desde los créditos del asociado.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Hacer clic en **Cancelar** | La aplicación regresa al listado de créditos del asociado |
+| 2 | Abrir de nuevo **Nuevo crédito** y hacer clic en **Volver** | La aplicación regresa al listado de créditos del asociado |
+| 3 | Abrir de nuevo **Nuevo crédito**, diligenciar el crédito, proyectar las cuotas y hacer clic en **Crear crédito** | **La aplicación regresa al listado de créditos del asociado** y se muestra el crédito creado |
+
+### Escenario 3: Flujo general sin cambios
+
+**Criterio de aceptación:** Como analista de crédito Debería mantener el comportamiento actual al crear un crédito desde el listado general Para no afectar el flujo existente.
+
+**Precondiciones:** Usuario autorizado para crear créditos.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Cartera y Créditos > Créditos**, hacer clic en **Nuevo crédito** | El formulario abre sin asociado |
+| 2 | Hacer clic en **Cancelar** | La aplicación regresa al listado general de créditos |
