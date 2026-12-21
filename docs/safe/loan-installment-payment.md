@@ -231,7 +231,7 @@ No aplica para esta funcionalidad.
 | ---- | ------ | ------------------ |
 | 1 | En **Cartera y Créditos > Movimientos**, hacer clic en **Nuevo movimiento** | **Se abre el formulario de nuevo movimiento con el campo Asociado** para seleccionarlo primero |
 | 2 | Escribir 2 caracteres en **Asociado** | No se sugieren asociados |
-| 3 | Escribir el documento o el nombre del asociado (ej. `1026250515`) y seleccionarlo | **El asociado queda seleccionado** sin haber ingresado primero desde el asociado |
+| 3 | Escribir el documento o el nombre del asociado y seleccionarlo | **El asociado queda seleccionado** sin haber ingresado primero desde el asociado |
 
 ### Escenario 7: Otros descuentos y cuotas de créditos del asociado seleccionado
 
