@@ -1,7 +1,7 @@
 ---
 sidebar_position: 2
 title: cre.installmentState
-description: "Tabla cre.installmentState del módulo Créditos."
+description: "Catálogo de estados de la cuota de un crédito: 1 PENDIENTE y 2 PAGADA. Es un catálogo nuevo: el legado solo tenía el indicador Cancelada en cada cuota."
 tags: [database, cre]
 ---
 
@@ -9,7 +9,7 @@ tags: [database, cre]
 
 ## Descripción
 
-Tabla cre.installmentState del módulo Créditos.
+Catálogo de estados de la cuota de un crédito: 1 PENDIENTE y 2 PAGADA. Es un catálogo nuevo: el legado solo tenía el indicador Cancelada en cada cuota.
 
 **Módulo**: Créditos  
 **Nombre en base de datos**: `[cre].[installmentState]`
@@ -18,7 +18,7 @@ Tabla cre.installmentState del módulo Créditos.
 
 | Columna | Tipo | Nulo | Clave | Default | Descripción |
 |---------|------|------|-------|---------|-------------|
-| name | NVARCHAR(500) | ✓ | - | - | - |
+| name | NVARCHAR(500) | ✓ | - | - | Nombre del estado (PENDIENTE, PAGADA) |
 
 ### Columnas Estándar
 
@@ -71,6 +71,10 @@ erDiagram
 | `cre.installmentState_upd_bulk` | Procedimiento |
 | `cre.installmentState_view` | Vista |
 | `cre.installmentState_view_base` | Vista |
+
+## Notas Técnicas
+
+- Los ids son fijos (IDENTITY_INSERT) y se cargan tanto en `Migration/31_installmentState.sql` como en `DML/07_installmentState.sql`, para que exista con o sin migración.
 
 ---
 

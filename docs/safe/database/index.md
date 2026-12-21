@@ -156,16 +156,16 @@ Movimientos (transacciones) de los asociados y descuentos.
 
 ### Créditos (`cre`)
 
-Líneas de crédito, préstamos de los asociados y sus catálogos. Migrado desde MODALIDAD, SOLICITUD_PRESTAMOS y catálogos relacionados de app_febancol.
+Líneas de crédito, préstamos de los asociados, sus cuotas y sus catálogos. Migrado desde MODALIDAD, SOLICITUD_PRESTAMOS, SOL_CUOTAS, SIM_CUOTA y catálogos relacionados de app_febancol.
 
 [Diagrama ER del módulo](./cre/er-diagram.md)
 
 - [cre.creditLine](./cre/credit-line.md) - Líneas de crédito (modalidades) con sus condiciones: tasa, plazos, forma de pago y requisitos.
-- [cre.installmentState](./cre/installment-state.md) - Tabla cre.installmentState del módulo Créditos.
+- [cre.installmentState](./cre/installment-state.md) - Catálogo de estados de la cuota de un crédito: 1 PENDIENTE y 2 PAGADA. Es un catálogo nuevo: el legado solo tenía el indicador Cancelada en cada cuota.
 - [cre.interestRateType](./cre/interest-rate-type.md) - Catálogo de tipos de tasa de interés (1 ANTICIPADOS, 2 VENCIDOS). Conserva los ids del sistema legado.
 - [cre.loan](./cre/loan.md) - Créditos (solicitudes de préstamo) de los asociados: condiciones, fechas, saldos, intereses y liquidación.
-- [cre.loanInstallment](./cre/loan-installment.md) - Tabla cre.loanInstallment del módulo Créditos.
-- [cre.loanParameter](./cre/loan-parameter.md) - Tabla cre.loanParameter del módulo Créditos.
+- [cre.loanInstallment](./cre/loan-installment.md) - Plan de cuotas de cada crédito, con el estado de cada cuota. Consolida las dos tablas de cuotas del legado.
+- [cre.loanParameter](./cre/loan-parameter.md) - Parámetros para crear créditos de cada empresa: día de pago de las cuotas y consecutivo del código de crédito. Hay un registro activo por empresa (eid).
 - [cre.loanPurpose](./cre/loan-purpose.md) - Catálogo de destinos (finalidad) del crédito. Conserva los ids del sistema legado.
 - [cre.loanState](./cre/loan-state.md) - Catálogo de estados del crédito. Conserva los ids del sistema legado, que no son consecutivos (99 RECHAZADA, 999 CANCELADA POR EL ASOCIADO, 9999 FINALIZADA).
 - [cre.paymentType](./cre/payment-type.md) - Catálogo de formas de pago de las líneas de crédito. Conserva los ids del sistema legado.

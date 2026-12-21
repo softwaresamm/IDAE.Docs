@@ -52,6 +52,11 @@ export const products: Product[] = [
     docLink: "/docs/category/sammnew",
     releases: [
       {
+        version: "5.5.32.27",
+        date: "2026-11-26",
+        href: "/blog/samm-web-v5-5-32-27",
+      },
+      {
         version: "5.5.32.26",
         date: "2026-10-27",
         href: "/blog/samm-web-v5-5-32-26",
@@ -94,6 +99,11 @@ export const products: Product[] = [
     icon: "🆕",
     prefix: "SN",
     releases: [
+      {
+        version: "7.1.28.0",
+        date: "2026-12-16",
+        href: "/blog/samm-new-v7-1-28-0",
+      },
       {
         version: "7.1.25.0",
         date: "2026-11-18",
@@ -158,6 +168,11 @@ export const products: Product[] = [
     prefix: "SA",
     releases: [
       {
+        version: "1.2.38.0",
+        date: "2026-12-16",
+        href: "/blog/samm-api-v1-2-38-0",
+      },
+      {
         version: "1.2.35.3",
         date: "2026-11-18",
         href: "/blog/samm-api-v1-2-35-3",
@@ -216,6 +231,16 @@ export const products: Product[] = [
     prefix: "SR",
     releases: [
       {
+        version: "6.0.0.19",
+        date: "2026-12-16",
+        href: "/blog/samm-reporte-v6-0-0-19",
+      },
+      {
+        version: "6.0.0.18",
+        date: "2026-11-26",
+        href: "/blog/samm-reporte-v6-0-0-18",
+      },
+      {
         version: "6.0.0.16",
         date: "2026-11-20",
         href: "/blog/samm-reporte-v6-0-0-16",
@@ -241,6 +266,16 @@ export const products: Product[] = [
     prefix: "APP",
     docLink: "/docs/app-tecnicos",
     releases: [
+      {
+        version: "2.3.10.2",
+        date: "2026-12-17",
+        href: "/blog/app-tecnicos-v2-3-10-2",
+      },
+      {
+        version: "2.3.9.0",
+        date: "2026-11-23",
+        href: "/blog/app-tecnicos-v2-3-9-0",
+      },
       {
         version: "2.3.8.0",
         date: "2026-11-09",
@@ -376,6 +411,11 @@ export const products: Product[] = [
     docLink: "/docs/util-reportes",
     releases: [
       {
+        version: "0.6.4",
+        date: "2026-12-16",
+        href: "/blog/util-reportes-v0-6-4",
+      },
+      {
         version: "0.6.0",
         date: "2026-07-27",
         href: "/blog/util-reportes-v0-6-0",
@@ -400,6 +440,11 @@ export const products: Product[] = [
     icon: "🛠️",
     prefix: "URT",
     releases: [
+      {
+        version: "4.6.0",
+        date: "2026-12-16",
+        href: "/blog/util-reporte-tecnico-v4-6-0",
+      },
       {
         version: "4.4.0",
         date: "2026-10-07",

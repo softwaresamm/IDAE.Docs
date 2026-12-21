@@ -1,7 +1,7 @@
 ---
 sidebar_position: 6
 title: cre.loanParameter
-description: "Tabla cre.loanParameter del módulo Créditos."
+description: "Parámetros para crear créditos de cada empresa: día de pago de las cuotas y consecutivo del código de crédito. Hay un registro activo por empresa (eid)."
 tags: [database, cre]
 ---
 
@@ -9,19 +9,20 @@ tags: [database, cre]
 
 ## Descripción
 
-Tabla cre.loanParameter del módulo Créditos.
+Parámetros para crear créditos de cada empresa: día de pago de las cuotas y consecutivo del código de crédito. Hay un registro activo por empresa (eid).
 
 **Módulo**: Créditos  
-**Nombre en base de datos**: `[cre].[loanParameter]`
+**Nombre en base de datos**: `[cre].[loanParameter]`  
+**Origen (migración)**: `app_febancol.dbo.PARAMETRO`
 
 ## Estructura de la Tabla
 
 | Columna | Tipo | Nulo | Clave | Default | Descripción |
 |---------|------|------|-------|---------|-------------|
-| name | NVARCHAR(500) | ✓ | - | - | - |
-| dueDay | INT | ✗ | - | - | - |
-| currentPeriod | NVARCHAR(10) | ✗ | - | - | - |
-| currentLoanNumber | INT | ✗ | - | - | - |
+| name | NVARCHAR(500) | ✓ | - | - | Nombre descriptivo del registro de parámetros |
+| dueDay | INT | ✗ | - | - | Día del mes en que vencen las cuotas; define la fecha de la primera cuota por defecto y el día de las primas (legado: DiaPago) |
+| currentPeriod | NVARCHAR(10) | ✗ | - | - | Periodo AAMM del último código de crédito generado (legado: PeriodoActual) |
+| currentLoanNumber | INT | ✗ | - | - | Último consecutivo usado en currentPeriod (legado: CreditoActual) |
 
 ### Columnas Estándar
 
@@ -75,6 +76,12 @@ erDiagram
 | `cre.loanParameter_upd_bulk` | Procedimiento |
 | `cre.loanParameter_view` | Vista |
 | `cre.loanParameter_view_base` | Vista |
+
+## Notas Técnicas
+
+- El código de un crédito nuevo lo genera `cre.loanParameter_next_code` con el formato AAMM-NNNN. Bloquea el registro (UPDLOCK) para que dos créditos simultáneos no repitan consecutivo.
+- Cuando cambia el mes, el consecutivo se reinicia desde el código más alto que ya exista en `cre.loan` para ese mes. Así continúa la numeración de los créditos migrados.
+- Se carga con `Migration/33_loanParameter.sql` desde PARAMETRO, o con `DML/08_loanParameter.sql` (día de pago 30, sin consecutivo) cuando no se ejecuta la migración.
 
 ---
 
