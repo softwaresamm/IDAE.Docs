@@ -116,10 +116,10 @@ No aplica para esta funcionalidad.
 
 | Paso | Acción | Resultado esperado |
 | ---- | ------ | ------------------ |
-| 1 | En **Cartera y Créditos > Movimientos**, escribir en el buscador parte del concepto (ej. `consign`) | **Se muestran los movimientos que contienen ese texto en el concepto** |
-| 2 | Escribir una referencia (ej. `43887`) | Se muestran los movimientos con esa referencia |
-| 3 | Escribir el documento de un asociado (ej. `85488213`) | Se muestran solo los movimientos de ese asociado |
-| 4 | Escribir palabras del nombre del asociado en otro orden, en mayúsculas y sin tilde (ej. `PENA juan`) | **Se muestran los movimientos del asociado**, sin importar el orden, las mayúsculas ni las tildes |
+| 1 | En **Cartera y Créditos > Movimientos**, escribir en el buscador parte del concepto | **Se muestran los movimientos que contienen ese texto en el concepto** |
+| 2 | Escribir una referencia | Se muestran los movimientos con esa referencia |
+| 3 | Escribir el documento de un asociado | Se muestran solo los movimientos de ese asociado |
+| 4 | Escribir palabras del nombre del asociado en otro orden, en mayúsculas y sin tilde | **Se muestran los movimientos del asociado**, sin importar el orden, las mayúsculas ni las tildes |
 | 5 | Revisar el orden de los resultados | Los movimientos se muestran del más reciente al más antiguo |
 
 ### Escenario 2: Filtrar movimientos por crédito
@@ -130,8 +130,8 @@ No aplica para esta funcionalidad.
 
 | Paso | Acción | Resultado esperado |
 | ---- | ------ | ------------------ |
-| 1 | Hacer clic en **Filtrar** y escribir 2 caracteres en **Crédito** (ej. `25`) | No se sugieren créditos |
-| 2 | Escribir al menos 3 caracteres del código (ej. `2505-004`) | Se sugieren los créditos; cada opción muestra el código, el documento y nombre del asociado y el estado |
+| 1 | Hacer clic en **Filtrar** y escribir 2 caracteres en **Crédito** | No se sugieren créditos |
+| 2 | Escribir al menos 3 caracteres del código | Se sugieren los créditos; cada opción muestra el código, el documento y nombre del asociado y el estado |
 | 3 | Elegir el crédito y hacer clic en **Aplicar filtros** | **Se muestran solo los movimientos que pagaron cuotas de ese crédito** (cuota capital, cuota interés y traslado de ahorros) y la etiqueta **Crédito: código** |
 
 ### Escenario 3: Combinar la búsqueda y el filtro por crédito con el filtro por asociado
@@ -145,5 +145,5 @@ No aplica para esta funcionalidad.
 | 1 | Abrir **Filtrar** y elegir un **Asociado** | Se quita el crédito elegido antes |
 | 2 | Escribir en **Crédito** | **Se sugieren solo los créditos de ese asociado** |
 | 3 | Elegir el crédito y hacer clic en **Aplicar filtros** | Se muestran los movimientos de ese crédito, con las etiquetas del asociado y del crédito |
-| 4 | Escribir un texto en el buscador (ej. `interes`) | **La búsqueda, el asociado y el crédito se aplican juntos** |
+| 4 | Escribir un texto en el buscador | **La búsqueda, el asociado y el crédito se aplican juntos** |
 | 5 | Quitar la etiqueta del crédito | Se conservan el filtro por asociado y la búsqueda |
