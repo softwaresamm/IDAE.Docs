@@ -34,6 +34,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 - La aplicación actualizada a la versión mínima indicada en la tabla anterior (primero la API y luego el frontend)
 - Un usuario autorizado para consultar movimientos
 
+## Información del Servicio
+
+No aplica para esta funcionalidad.
+
 ## Configuración
 
 ### Paso 1: Actualizar la aplicación
@@ -64,6 +68,10 @@ Los resultados se muestran del movimiento más reciente al más antiguo.
 
 El listado muestra los movimientos que pagaron cuotas del crédito (cuota capital, cuota interés y, si aplica, el traslado de ahorros) y una etiqueta **Crédito: código** que se puede quitar.
 
+## Video
+
+- [Video: Buscar y filtrar movimientos por crédito en SAFE](https://www.youtube.com/watch?v=SSzce7xb9cU)
+
 ## Casos Especiales
 
 :::note Comportamientos Predefinidos
@@ -93,3 +101,49 @@ Verifique que el crédito tenga cuotas pagadas desde **Nuevo movimiento**; los m
 ### No aparece el crédito en el campo Crédito
 
 Verifique que escribió al menos 3 caracteres del código y, si eligió un asociado, que el crédito sea de ese asociado.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Buscar movimientos por concepto, referencia o asociado
+
+**Criterio de aceptación:** Como usuario de SAFE Debería encontrar movimientos escribiendo parte del concepto, la referencia o el asociado en el buscador Para ubicar movimientos como indica el buscador.
+
+**Precondiciones:** Usuario autorizado para consultar movimientos y movimientos registrados.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Cartera y Créditos > Movimientos**, escribir en el buscador parte del concepto (ej. `consign`) | **Se muestran los movimientos que contienen ese texto en el concepto** |
+| 2 | Escribir una referencia (ej. `43887`) | Se muestran los movimientos con esa referencia |
+| 3 | Escribir el documento de un asociado (ej. `85488213`) | Se muestran solo los movimientos de ese asociado |
+| 4 | Escribir palabras del nombre del asociado en otro orden, en mayúsculas y sin tilde (ej. `PENA juan`) | **Se muestran los movimientos del asociado**, sin importar el orden, las mayúsculas ni las tildes |
+| 5 | Revisar el orden de los resultados | Los movimientos se muestran del más reciente al más antiguo |
+
+### Escenario 2: Filtrar movimientos por crédito
+
+**Criterio de aceptación:** Como usuario de SAFE Debería filtrar los movimientos por crédito desde el filtro avanzado Para consultar los movimientos que pagaron cuotas de un crédito.
+
+**Precondiciones:** Crédito con cuotas pagadas desde **Nuevo movimiento**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Hacer clic en **Filtrar** y escribir 2 caracteres en **Crédito** (ej. `25`) | No se sugieren créditos |
+| 2 | Escribir al menos 3 caracteres del código (ej. `2505-004`) | Se sugieren los créditos; cada opción muestra el código, el documento y nombre del asociado y el estado |
+| 3 | Elegir el crédito y hacer clic en **Aplicar filtros** | **Se muestran solo los movimientos que pagaron cuotas de ese crédito** (cuota capital, cuota interés y traslado de ahorros) y la etiqueta **Crédito: código** |
+
+### Escenario 3: Combinar la búsqueda y el filtro por crédito con el filtro por asociado
+
+**Criterio de aceptación:** Como usuario de SAFE Debería combinar la búsqueda y el filtro por crédito con el filtro por asociado Para acotar la consulta.
+
+**Precondiciones:** Filtro por crédito aplicado y asociado con créditos registrados.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir **Filtrar** y elegir un **Asociado** | Se quita el crédito elegido antes |
+| 2 | Escribir en **Crédito** | **Se sugieren solo los créditos de ese asociado** |
+| 3 | Elegir el crédito y hacer clic en **Aplicar filtros** | Se muestran los movimientos de ese crédito, con las etiquetas del asociado y del crédito |
+| 4 | Escribir un texto en el buscador (ej. `interes`) | **La búsqueda, el asociado y el crédito se aplican juntos** |
+| 5 | Quitar la etiqueta del crédito | Se conservan el filtro por asociado y la búsqueda |
