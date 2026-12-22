@@ -432,7 +432,13 @@ export const products: Product[] = [
     label: "Utilitario Solicitudes",
     icon: "📝",
     prefix: "UTS",
-    releases: [],
+    releases: [
+      {
+        version: "0.7.7",
+        date: "2026-12-22",
+        href: "/blog/util-solicitudes-v0-7-7",
+      },
+    ],
   },
   {
     slug: "util-reporte-tecnico",
