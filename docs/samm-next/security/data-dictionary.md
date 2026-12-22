@@ -143,6 +143,36 @@ Permisos concedidos a cada perfil. SAMM NEXT lee las filas activas del perfil de
 
 Incluye las columnas estándar de SAMM. Los permisos se leen sin filtrar por `eid`, igual que en legacy.
 
+## `_columnas` (columnas nuevas de SAMM NEXT)
+
+Tabla existente de legacy con una fila por columna de cada tabla (`tabla`, `columna`) y sus metadatos. Legacy la lee con `select *` y por nombre de columna, por eso el release 0.4.0 solo agrega columnas nulas (scripts `DML/009` a `015`). La usa la [grilla de formularios](../platform/data-table.md).
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `etiqueta` | `varchar(200) NULL` | Texto del encabezado de la columna; vacío = se humaniza el nombre |
+| `alineacion` | `varchar(10) NULL` | `left`, `right` o `center` |
+| `formato` | `varchar(30) NULL` | Formato de presentación (por ejemplo fecha o moneda) |
+| `ordenable` | `bit NULL` | `1` = se puede ordenar en la grilla |
+| `ancho` | `int NULL` | Ancho preferido en píxeles |
+| `tipoVisual` | `varchar(20) NULL` | `text`, `number`, `money`, `date`, `datetime`, `bool` o `fk` |
+| `gridNext` | `bit NULL` | `1` = la columna se muestra en la grilla de SAMM NEXT (independiente de `mostrarEnGrilla` de legacy). Las columnas secretas tienen `0` |
+| `ordenNext` | `int NULL` | Orden de la columna en la grilla de SAMM NEXT |
+| `obsoleta` | `bit NULL` | `1` = la columna ya no existe en el esquema real (se marca, no se borra) |
+
+Las columnas de legacy (`mostrarEnGrilla`, `ordenGrilla`, `requerido`, `tipo`, `defecto`, `tamano`, `dependiente`, `id_seccionAtributo`, `mostrarEnAPI`, `ordenEdicion`, `mostrarEnApp`, `condicion`, `tipoBusqueda`) no cambian. `_columnas.tabla` también guarda nombres con punto (`doc_documento.ot`): son subformularios de una tabla maestra.
+
+El script de corte `Releases/0.4.0/cutover/001_columnas_cleanup.sql` (se ejecuta una vez por cliente, fuera del manifest) elimina duplicados y filas obsoletas, agrega la llave primaria `(tabla, columna)` y elimina `mostrarEnGrilla` y `ordenGrilla`. Ver [Corte por cliente](../platform/data-table.md#corte-por-cliente-limpieza-final-de-_columnas).
+
+## `gui_grilla` (nueva)
+
+Lista de formularios (`gui_funcionalidad.nombreControl`) cuya pantalla es la grilla genérica `/forms/<control>`. Un formulario que no está en la lista responde `404`. Script: `Tables/dbo.gui_grilla/DDL/Create.sql` y `Alter.sql`; la siembra está en `DML/012` a `015`.
+
+| Columna | Tipo | Descripción |
+| --- | --- | --- |
+| `id` | `int` identity, PK | Identificador |
+| `nombreControl` | `varchar(100)` | Nombre del formulario o tabla (`gen_bodega`, `cat_catalogo_equipo`); índice único `UQ_gui_grilla_nombreControl` |
+
+Incluye las columnas estándar de SAMM (`uid`, `eid`, `id_usuario_modifico`, `id_usuario_creo`, `fechaModificacion`, `fechaCreacion`, `active`).
 ## Resolución de Problemas
 
 ### El diccionario general no muestra estas tablas
