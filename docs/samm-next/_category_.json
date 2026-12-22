@@ -1,0 +1,9 @@
+{
+  "label": "SAMM NEXT",
+  "position": 11,
+  "link": {
+    "type": "generated-index",
+    "slug": "samm-next",
+    "description": "Nueva aplicación SAMM: arquitectura, despliegue y migración desde SAMM legacy"
+  }
+}
