@@ -1,0 +1,9 @@
+{
+  "label": "Plataforma",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "slug": "samm-next/platform",
+    "description": "Componentes transversales de SAMM NEXT que reutilizan todas las pantallas migradas"
+  }
+}
