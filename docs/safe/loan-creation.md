@@ -11,12 +11,17 @@ Este documento describe cómo crear un crédito desde SAFE web, cómo se proyect
 ## Referencias
 
 - [SO-2267: Crear créditos con proyección de cuotas y cambiar su estado en SAFE web](https://softwaresamm.atlassian.net/browse/SO-2267)
+- [SO-2342: Visualizar apalancamiento y registrar descuentos de nómina al crear un crédito](https://softwaresamm.atlassian.net/browse/SO-2342)
 
 ## Información de Versiones
 
 ### Versión de Lanzamiento
 
 :::info **FEB V.0.14.0**
+:::
+
+:::note Apalancamiento y descuentos de nómina (SO-2342)
+El apalancamiento y los descuentos de nómina se agregan después de la versión 0.14.0. Su versión de lanzamiento aún no está definida: actualice esta sección con la versión del release que los incluya.
 :::
 
 ### Versiones Requeridas
@@ -26,6 +31,7 @@ Este documento describe cómo crear un crédito desde SAFE web, cómo se proyect
 | SAFE FrontendWeb | >= 0.14.0      | Pantalla **Nuevo crédito** y acción **Cambiar estado** en la lista de créditos                                |
 | SAFE Backend     | >= 0.14.0      | Endpoints de proyección, creación y cambio de estado del crédito                                              |
 | SAFE DB Objects  | >= 0.14.0      | Columna `cre.loan.id_paymentType`, tabla `cre.loanParameter`, SP `cre.loanParameter_next_code` y migración 33 |
+| SAFE DB Objects  | SO-2342        | Columna `cre.loan.payrollDiscounts` (tabla, tipo, SP y vistas) y migraciones 37 y 38 (ver el Paso 5)          |
 
 ## Requisitos Previos
 
@@ -60,6 +66,7 @@ La pantalla **Nuevo crédito** usa dos endpoints. `simulate` proyecta las cuotas
 | `firstDueDate`       | Cuerpo | Fecha de la primera cuota (opcional; sin ella se calcula con el día de pago)             |
 | `bonusPaymentAmount` | Cuerpo | Valor pagado con primas; solo para el mixto                                              |
 | `isPayrollDeduction` | Cuerpo | Descontar por nómina                                                                     |
+| `payrollDiscounts`   | Cuerpo | Descuentos mensuales de nómina fuera de SAFE, tomados del desprendible (opcional, ≥ 0)   |
 
 ### Request
 
@@ -112,6 +119,7 @@ curl --location 'https://[servidor]/safe/api/loan/simulate' \
 - `rate` es la tasa mensual en fracción: la tasa anual de la línea dividida entre 1.200.
 - `installmentAmount` es la cuota mensual. En el pago con primas es el valor de la primera prima (capital + interés).
 - `advanceInterest` es el interés anticipado de la cuota 0 (primas y mixto).
+- `leverage` trae el apalancamiento del asociado y el porcentaje de descuentos de nómina (ver el Paso 5). Las razones son fracciones: `1` equivale a 100 %.
   :::
 
 Los otros endpoints son:
@@ -154,6 +162,7 @@ En **Créditos**, haga clic en **Nuevo crédito** y diligencie el formulario:
 | Fecha de solicitud       | Sí            | Por defecto, hoy                                                                                 |
 | Fecha primera cuota      | No            | Si se deja vacía, es el día de pago del mes de la solicitud o del siguiente si ya pasó           |
 | Descontar por nómina     | —             | Marcado por defecto                                                                              |
+| Descuentos de nómina     | No            | Valor mensual de los descuentos del desprendible, fuera de SAFE. Solo informativo (ver Paso 5)   |
 
 :::tip Consejo
 También puede abrir el formulario con el asociado ya seleccionado: `/loans/new?associateId={id}`.
@@ -185,7 +194,40 @@ El cálculo usa tasas nominales y meses de 30 días (año de 360), como el siste
 El seguro de vida no se calcula y el tipo de tasa (anticipada o vencida) de la línea no se usa por ahora.
 :::
 
-### Paso 5: Crear el crédito
+### Paso 5: Revisar el apalancamiento y los descuentos de nómina
+
+Al proyectar las cuotas, sobre el resumen aparece un bloque con el apalancamiento del asociado. Es **solo informativo**: ninguna alerta impide crear el crédito. Junto a cada concepto hay un ícono ⓘ que muestra su explicación al pasar el mouse o al enfocarlo con el teclado.
+
+| Concepto                          | Cómo se calcula                                                                                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Ahorros y aportes                 | Suma de los movimientos activos en estado CAUSADO, según lo que afecta cada tipo de operación (1 ahorros, 2 aportes). Los créditos suman y los débitos restan. |
+| Cartera vigente                   | Suma del saldo de capital de los créditos del asociado en estado EN PROCESO.                                                      |
+| Apalancamiento actual             | Cartera vigente ÷ (ahorros + aportes). 100 % significa que el asociado debe lo mismo que tiene ahorrado.                          |
+| Apalancamiento con este crédito   | (Cartera vigente + monto del crédito − créditos que se recogen) ÷ (ahorros + aportes).                                            |
+| Apalancamiento permitido          | Tope del tipo de contrato del asociado (`aso.contractType.maxLoanPercentage`, en porcentaje).                                     |
+| Cupo disponible                   | (Permitido − actual) × aportes, nunca negativo. Si es menor o igual al monto pedido se muestra una alerta informativa.            |
+| Descuentos sobre el sueldo neto   | Descuentos de nómina digitados ÷ sueldo neto del asociado (`aso.associate.netSalary`).                                            |
+
+El campo **Descuentos de nómina (desprendible)** registra lo que el asociado tiene descontado en nómina por conceptos ajenos a SAFE. Se guarda en el crédito (`cre.loan.payrollDiscounts`). Por política interna, un asociado con descuentos por encima del **50 %** del sueldo neto es un riesgo: en ese caso SAFE muestra una alerta, pero no restringe la creación.
+
+Al crear el crédito SAFE también guarda el apalancamiento actual, los ahorros, los aportes y la cartera del asociado en `cre.loan` (`leverage`, `totalSavings`, `totalContributions` y `totalObligations`).
+
+:::important Importante
+Los saldos de ahorros y aportes se toman de los movimientos, no de las columnas `totalSavings` y `totalContributions` del asociado. Para que ambos coincidan, la migración `Migration/37_associateBalanceAdjustment.sql` inserta un movimiento de ajuste por cada asociado descuadrado: operación 25 (Ajuste Contable) para ahorros y operación 41 (Ajuste Contable de Aportes) para aportes. Los ajustes quedan con usuario `migration` y concepto _Ajuste de conciliacion de ahorros_ o _de aportes_.
+:::
+
+:::warning Atención
+Haga un respaldo de la base antes de ejecutar la migración 37: inserta miles de movimientos de ajuste (unos 2.700 en la base de pruebas). La migración 38 convierte `aso.contractType.maxLoanPercentage` de razón heredada (1 = 100 %) a porcentaje (100 = 100 %); ejecútela después de la 05.
+:::
+
+```sql title="Verificar los movimientos de ajuste de la conciliación"
+SELECT [id_operationType], [id_movementType], COUNT(*) AS [total]
+FROM [mov].[movement]
+WHERE [user] = N'migration' AND [concept] LIKE N'Ajuste de conciliacion%'
+GROUP BY [id_operationType], [id_movementType];
+```
+
+### Paso 6: Crear el crédito
 
 El botón **Crear crédito** se habilita solo cuando la proyección corresponde a los datos actuales del formulario; si cambia cualquier dato, debe proyectar de nuevo. Al crear:
 
@@ -196,7 +238,7 @@ El botón **Crear crédito** se habilita solo cuando la proyección corresponde 
 - Se guardan todas las cuotas en estado **PENDIENTE**, salvo la cuota 0 (primas y mixto), que queda **PAGADA** como en el sistema anterior.
 - Si algo falla, no se guarda ni el crédito ni sus cuotas.
 
-### Paso 6: Cambiar el estado de un crédito
+### Paso 7: Cambiar el estado de un crédito
 
 En la lista de créditos, en **Acciones**, haga clic en **Cambiar estado** y seleccione el nuevo estado.
 
@@ -222,6 +264,9 @@ Algunas formas de pago y estados tienen reglas propias.
 | Rechazar un crédito         | `idLoanState = 99` (RECHAZADA) | Exige el motivo del rechazo y lo guarda en el crédito                                                |
 | Aprobar un crédito          | `idLoanState = 3` (APROBADA)   | Guarda la fecha de aprobación con la fecha actual                                                    |
 | Vencimiento en meses cortos | `dueDate`                      | Si el día de pago no existe en el mes (p. ej. 30 de febrero), la cuota vence el último día del mes   |
+| Asociado sin ahorros ni aportes | `leverage.base = 0`        | El apalancamiento actual y el proyectado se muestran como "—" (no hay base para dividir), el cupo disponible es 0 y aparece la alerta de apalancamiento |
+| Tipo de contrato sin tope   | `maxLoanPercentage` vacío      | El apalancamiento permitido y el cupo se muestran como "—" y no se evalúa la alerta de apalancamiento |
+| Asociado sin sueldo neto    | `netSalary` vacío o 0          | El porcentaje de descuentos se muestra como "—" y no se evalúa la alerta del 50 %                    |
 
 ## Resultado Esperado
 
@@ -231,7 +276,9 @@ Una vez creado el crédito:
 2. **Plan de cuotas**: la pestaña **Cuotas** del detalle muestra las cuotas proyectadas, con saldo final en 0 (ver [Cuotas de los Créditos](./loan-installments.md)).
 3. **Cambio de estado**: la acción **Cambiar estado** actualiza el estado en la lista; al rechazar, el detalle muestra el motivo.
 
-Para el detalle de las tablas consulte el diccionario de datos: [`cre.loan`](./database/cre/loan.md) y [`cre.loanParameter`](./database/cre/loan-parameter.md).
+4. **Apalancamiento y descuentos**: al proyectar las cuotas se muestra el apalancamiento actual, el proyectado, el permitido, el cupo disponible y el porcentaje de descuentos de nómina sobre el sueldo neto, con alertas informativas que no impiden crear el crédito.
+
+Para el detalle de las tablas consulte el diccionario de datos: [`cre.loan`](./database/cre/loan.md), [`cre.loanParameter`](./database/cre/loan-parameter.md) y [`aso.contractType`](./database/aso/contract-type.md).
 
 ## Resolución de Problemas
 
@@ -256,6 +303,14 @@ Revise que:
 
 - `cre.loanParameter` tenga un registro activo para la empresa (Paso 1).
 - Se haya ejecutado `Migration/33_loanParameter.sql` o `DML/08_loanParameter.sql`.
+
+### El apalancamiento aparece como "—" o el permitido es muy alto o muy bajo
+
+Verifique que:
+
+- El asociado tenga ahorros y aportes registrados como movimientos; sin base no se puede calcular el apalancamiento (ver el Paso 5).
+- Se hayan ejecutado las migraciones 37 y 38 de DBObjects y los movimientos del asociado coincidan con sus saldos.
+- El tipo de contrato del asociado tenga un valor en `maxLoanPercentage` expresado en porcentaje (100 equivale a 100 %). Un valor heredado de 1 sin convertir se lee como 1 %.
 
 ### El plazo es rechazado en un crédito con primas o mixto
 
@@ -322,3 +377,18 @@ No aplica para esta funcionalidad.
 | ---- | ------ | ------------------ |
 | 1 | Seleccionar un registro de la grilla y verificar que se permita realizar el cambio de estado del crédito | El sistema permite seleccionar el crédito y acceder a la opción para modificar su estado |
 | 2 | Realizar el cambio de estado de un crédito seleccionado y confirmar la operación | **El sistema actualiza correctamente el estado del crédito** y refleja el cambio en la información del registro |
+
+### Escenario 5: Apalancamiento y descuentos de nómina
+
+**Criterio de aceptación:** Como analista de crédito, debería ver el apalancamiento del asociado y registrar sus descuentos de nómina, para evaluar el riesgo sin que el sistema impida crear el crédito.
+
+**Precondiciones:** Formulario Nuevo crédito abierto, un asociado con ahorros, aportes y sueldo neto, y su tipo de contrato con un tope en `maxLoanPercentage`.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Seleccionar el asociado, diligenciar el crédito, escribir los descuentos de nómina del desprendible y proyectar las cuotas | Aparece el bloque con ahorros, aportes, cartera vigente, apalancamiento actual, con este crédito, permitido, cupo disponible y porcentaje de descuentos |
+| 2 | Pasar el mouse sobre el ícono ⓘ de **Apalancamiento actual** | Se muestra una explicación de cómo se calcula |
+| 3 | Escribir descuentos mayores al 50 % del sueldo neto y proyectar de nuevo | Aparece la alerta de descuentos de nómina; los botones **Proyectar cuotas** y **Crear crédito** siguen habilitados |
+| 4 | Escribir un monto mayor al cupo disponible y proyectar | Aparece la alerta de apalancamiento y el crédito se puede crear |
+| 5 | Crear el crédito y consultar `cre.loan` | `payrollDiscounts`, `leverage`, `totalSavings`, `totalContributions` y `totalObligations` quedan guardados con los valores de la proyección |
+| 6 | Seleccionar un asociado sin ahorros ni aportes y proyectar | El apalancamiento actual y el proyectado muestran "—", y el ícono ⓘ explica que no hay base para calcularlos |

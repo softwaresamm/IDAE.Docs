@@ -73,6 +73,7 @@ Créditos (solicitudes de préstamo) de los asociados: condiciones, fechas, sald
 | rejectionReason | NVARCHAR(MAX) | ✓ | - | - | Motivo del rechazo (legado: MotivoRechazo) |
 | user | NVARCHAR(50) | ✓ | - | - | Login del usuario que registró el crédito (legado: IdUsuario) |
 | id_paymentType | INT | ✓ | FK | - | Forma de pago del crédito: 1 mensual, 2 primas, 3 cuotas fijas, 4 mixto (legado: calculado con PagoPrimas y PlazoFijo) |
+| payrollDiscounts | INT | ✓ | - | - | Descuentos mensuales de nómina fuera de SAFE, tomados del desprendible del asociado al crear el crédito (SO-2342) |
 
 ### Columnas Estándar
 
@@ -163,6 +164,7 @@ erDiagram
 - La migración omite los créditos cuyo asociado o línea de crédito no existe en el sistema legado (96 de 4 asociados inexistentes y 53 con la modalidad 1020AG).
 - Las fechas centinela 1899-12-30 del legado se migran como NULL y los montos float se redondean a enteros.
 - `id_paymentType` es nuevo (SO-2267). En los créditos migrados se calcula con PlazoFijo = 1 → 3, PagoPrimas = 1 → 2 y, en otro caso, 1. Los créditos mixtos creados en la web guardan 4 y su plan de pagos combina cuotas mensuales y primas.
+- `payrollDiscounts` es nuevo (SO-2342): valor mensual de los descuentos de nómina del desprendible que el analista digita al crear el crédito. Es informativo y alimenta el porcentaje sobre el sueldo neto de la guía [Creación de Créditos](../../loan-creation.md). Las columnas `leverage`, `totalSavings`, `totalContributions` y `totalObligations` se guardan al crear el crédito desde la web con el apalancamiento calculado por movimientos.
 
 ---
 
