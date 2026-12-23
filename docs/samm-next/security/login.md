@@ -6,7 +6,7 @@ release_module: "SAMM NEXT - Seguridad"
 
 # Inicio de sesión en SAMM NEXT
 
-Este documento describe cómo funciona el inicio de sesión de SAMM NEXT: selección de empresa, verificación en dos pasos por correo, cambio obligatorio de contraseña, bloqueo temporal, manejo de la sesión, cierre de sesión y validación de licencia. Reemplaza a la pantalla pública `login.aspx` de SAMM legacy.
+Este documento describe cómo funciona el inicio de sesión de SAMM NEXT: elección de empresa de trabajo, verificación en dos pasos por correo, cambio obligatorio de contraseña, bloqueo temporal, manejo de la sesión, cierre de sesión y validación de licencia. Reemplaza a la pantalla pública `login.aspx` de SAMM legacy.
 
 ## Referencias
 
@@ -48,9 +48,9 @@ El flujo es: usuario y contraseña, luego (si aplica) código de verificación p
 
 ### Paso 1: Empresa, usuario y contraseña
 
-La pantalla `/login` muestra el selector de **empresa** únicamente cuando existe más de una empresa. Si el usuario no elige empresa se usa la suya. El nombre de usuario es único entre empresas; si la empresa elegida no es la del usuario se rechaza (`COMPANY_MISMATCH`).
+La pantalla `/login` pide solo usuario y contraseña: **la empresa ya no se escribe**. Al final del ingreso, si el usuario tiene una sola empresa asignada entra directo; si tiene varias, la API responde `COMPANY_SELECTION_REQUIRED` y la pantalla muestra el paso «Elige la empresa» con las empresas **asignadas** al usuario (ver [Contexto de empresa](../platform/company-context.md)). El nombre de usuario es único entre empresas.
 
-Orden de las validaciones: bloqueo temporal, licencia, contraseña, empresa, usuario activo (`accesoActivo`), cupo de usuarios de la licencia, doble factor, cambio obligatorio de contraseña y apertura de sesión.
+Orden de las validaciones: bloqueo temporal, licencia, contraseña, usuario activo (`accesoActivo`), cupo de usuarios de la licencia, doble factor, cambio obligatorio de contraseña, empresa de trabajo y apertura de sesión.
 
 ### Paso 2: Verificación en dos pasos por correo (opcional)
 
@@ -135,11 +135,11 @@ En cada ingreso la API consulta el servicio de licencias (`obtenerSwl`) con la c
 | Cupo de minutos de la licencia | Nunca se aplicaba (defecto de legacy) | Se aplica; **pendiente**: aún nada acumula `minutosConsumidos` |
 | Enlaces a legacy (`urlSite`, `crossLogin`), validación de versión de BD, aviso de almacenamiento y redirección móvil | Sí | No se migran (pase completo por cliente) |
 
-Quedan **pendientes** para otras entregas: cambio a empresa hija desde el encabezado, menú y permisos.
+El cambio de empresa desde el encabezado se describe en [Contexto de empresa](../platform/company-context.md).
 
 ## Resultado Esperado
 
-1. **Ingreso**: el usuario entra con usuario y contraseña (y empresa si aplica).
+1. **Ingreso**: el usuario entra con usuario y contraseña (y elige empresa si tiene varias asignadas).
 2. **Doble factor**: si está activo, se pide el código recibido por correo.
 3. **Contraseña**: si corresponde, se obliga a cambiarla antes de entrar.
 4. **Sesión única**: un ingreso nuevo cierra la sesión anterior del usuario.
@@ -154,7 +154,8 @@ Cada error de la API llega como ProblemDetails con un `code`; la Web lo muestra 
 | `INVALID_CREDENTIALS` (401) | Usuario o contraseña incorrectos | Verifique usuario y contraseña. Tras el pase la contraseña inicial es `samm`. Los usuarios sin contraseña en legacy no fueron reiniciados por el script y no pueden ingresar |
 | `USER_LOCKED` (423, `retryAfterSeconds`) | Demasiados intentos fallidos | Espere el tiempo indicado. Revise `maxIntentosFallidos` y `segundosBloqueo` |
 | `USER_INACTIVE` (403) | Usuario inactivo | `seg_usuario.accesoActivo = 0`. Reactive al usuario |
-| `COMPANY_MISMATCH` (400) | El usuario no pertenece a la empresa | Elija la empresa propia del usuario (`seg_usuario.eid`) |
+| `COMPANY_SELECTION_REQUIRED` (401) | El usuario trabaja en varias empresas | Es un paso del ingreso, no un error: elegir una empresa asignada |
+| `COMPANY_NOT_ASSIGNED` (403) | El usuario no tiene empresas asignadas o eligió una que no es suya | Asigne empresas en la pestaña «Empresas» del usuario |
 | `LICENSE_INVALID` (403) | Licencia no válida o vencida | Revise vigencia y cupo de minutos con soporte IDAE. Con `reason: MAX_USERS` se superó `maximoUsuarios` y el mensaje habla del máximo de usuarios |
 | `LICENSE_SERVICE_ERROR` (502) | No se pudo validar la licencia | Revise la salida a internet hacia `License__ApiUrl` y que `gen_empresa.uid` tenga una única clave distinta entre las empresas activas (cero o varias claves producen este error; ver `License__Key`) |
 | `TWO_FACTOR_REQUIRED` (401) | Ingrese el código enviado | No es un error: la Web pasa a la pantalla del código |

@@ -57,6 +57,8 @@ La API expone REST bajo `/api/<módulo>` y un servidor MCP (HTTP streamable) en 
 | Frontend       | Next.js; el navegador solo llama al BFF `/api/samm/*`, el token nunca llega al navegador                          |
 | Base de datos  | Misma BD SAMM; escrituras por los SP legacy (`ins_/upd_/act_`) mientras convivan ambas aplicaciones              |
 | Autenticación  | Usuarios SAMM (`seg_usuario`), JWT emitido por la API; permisos desde `gui_funcionalidad` y `seg_perfil_funcionalidad` |
+| Alcance de la migración | Se migra la funcionalidad (lo que el negocio hacía), no la exactitud del código legacy; SAMM NEXT diseña el "deber ser" y la compatibilidad con legacy no es un requisito |
+| Eliminación    | En la BD no se eliminan registros, se inactivan (`active = 0`), aunque la interfaz diga "eliminar"               |
 | Idioma         | Código en inglés; objetos de BD nuevos con la convención legacy (español y prefijo de módulo)                    |
 | IA             | Cada funcionalidad expone tools MCP que reutilizan su lógica de negocio                                          |
 
