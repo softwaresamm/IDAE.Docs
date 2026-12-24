@@ -6,7 +6,7 @@ release_module: "SAMM NEXT - Plataforma"
 
 # Contexto de empresa (empresa de trabajo, asignación de usuarios y regla de hoja)
 
-Este documento describe cómo SAMM NEXT maneja la **empresa de trabajo** de cada sesión: qué empresas puede usar un usuario y con qué perfil, cómo se elige al ingresar, cómo se cambia después y qué operaciones se bloquean en una empresa que tiene sucursales (regla de hoja). Reemplaza el esquema de legacy en el que el usuario tenía una empresa y podía bajar a sus descendientes por el prefijo del código.
+Este documento describe cómo SAMM NEXT maneja la **empresa de trabajo** de cada sesión: qué empresas puede usar un usuario y con qué perfil, cómo se elige al ingresar, cómo se cambia después y y que cada empresa, sea padre u hoja, crea sus propios registros (la regla de hoja se eliminó). Reemplaza el esquema de legacy en el que el usuario tenía una empresa y podía bajar a sus descendientes por el prefijo del código.
 
 ## Referencias
 
@@ -22,7 +22,7 @@ Este documento describe cómo SAMM NEXT maneja la **empresa de trabajo** de cada
 
 | Aplicación    | Versión Mínima | Descripción                                                                                                                                 |
 | ------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| SAMM NEXT API | >= 0.6.0       | Ingreso sin código de empresa, `COMPANY_SELECTION_REQUIRED`, `POST /api/auth/company`, asignación de empresas y regla de hoja en la definición |
+| SAMM NEXT API | >= 0.6.0       | Ingreso sin código de empresa, `COMPANY_SELECTION_REQUIRED`, `POST /api/auth/company`, asignación de empresas |
 | SAMM NEXT WEB | >= 0.6.0       | Paso de elección de empresa en el login, selector en el encabezado y pestaña «Empresas» del formulario de usuario                            |
 | BASE DE DATOS | >= 0.6.0       | Tabla `seg_usuario_empresa`, columna `seg_sesion.id_empresa`, acción `seg_usuario/empresas` y pestaña `inc_empresas`                         |
 
@@ -65,22 +65,15 @@ La renovación del token mantiene la empresa de trabajo y toma el perfil **vigen
 | `homeEid`   | Empresa predeterminada del usuario                                         |
 | `companyId` | `gen_empresa.id` de la empresa de trabajo                                  |
 | `profileId` | Perfil del usuario **en la empresa de trabajo**                            |
-| `leaf`      | `1` si la empresa no tiene sucursales activas, `0` si es padre             |
+| `leaf`      | `1` si la empresa no tiene sucursales activas, `0` si es padre (informativo: no bloquea nada) |
 
 Las grillas y los registros siguen mostrando **solo la empresa de trabajo** (`eid =`); ver las sucursales desde la empresa padre queda para más adelante.
 
-### Regla de hoja
+### Regla de hoja (eliminada el 2026-12-23)
 
-Los datos de negocio nuevos solo se crean en una empresa **hoja** (sin sucursales activas). En una empresa padre y en una tabla multiempresa (`_tablas.esMultiempresa = 1`) se **deshabilitan Crear, Duplicar e Importar**; Editar y Eliminar (desactivar) no se bloquean. La definición del formulario lo informa en `segment.companyRule`:
+En legacy los datos nuevos solo se creaban en una empresa **hoja** porque las lecturas eran jerárquicas (`LIKE eid%`): la empresa padre veía los datos de sus hijas. SAMM NEXT lee **solo la empresa de trabajo**, así que la regla perdió su razón de ser: una empresa padre también puede **crear, duplicar e importar** sus propios registros, y la definición del formulario ya no incluye `segment.companyRule` ni existe el error `NOT_LEAF_COMPANY`. El claim `leaf` se conserva solo como dato informativo.
 
-| Campo             | Descripción                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| `applies`         | La tabla del formulario es multiempresa                                                       |
-| `leaf`            | La empresa de trabajo es hoja                                                                 |
-| `disabledReason`  | `NOT_LEAF_COMPANY` cuando hay acciones concedidas pero deshabilitadas                         |
-| `disabledActions` | Subconjunto de `create`, `duplicate`, `import` que están concedidas y deshabilitadas          |
-
-La barra de herramientas muestra esos botones deshabilitados con el motivo. Cuando llegue la edición genérica (`platform/edit-form`), la API aplicará la misma regla al escribir.
+Si algún cliente tiene una empresa padre solo de consolidación, se evaluará un indicador opcional por empresa («permite registros»).
 
 ## Asignar empresas a un usuario
 
@@ -118,15 +111,14 @@ Reglas:
 | `security_list_user_companies`  | Lectura  | Empresas y perfil de un usuario, más las empresas y perfiles asignables                               |
 | `security_set_user_companies`   | Escritura | Fija el conjunto de empresas. Por defecto solo **vista previa** (`dryRun = true`); aplicar exige `dryRun = false` y `confirm = true` |
 
-Ambas usan el mismo manejador y el mismo permiso que los servicios REST. `security_get_form_definition` incluye `companyRule`.
-
+Ambas usan el mismo manejador y el mismo permiso que los servicios REST.
 ## Cambios frente a legacy
 
 | Legacy                                                          | SAMM NEXT                                                                  |
 | --------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Una empresa por usuario; puede bajar a descendientes            | Asignaciones explícitas usuario, empresa y perfil                          |
 | Jerarquía por prefijo del `codigo`                              | Jerarquía por `gen_empresa.id_empresa`                                     |
-| Hoja = ninguna empresa con código que empiece igual (incluía inactivas) | Hoja = ninguna empresa **activa** hija                              |
+| Solo una empresa hoja (ninguna con código que empiece igual, incluía inactivas) creaba datos | Cualquier empresa crea sus propios registros; la hoja es solo un dato informativo (empresa **activa** sin hijas) |
 | El perfil no cambiaba al cambiar de empresa                     | Cada empresa tiene su perfil                                               |
 | Se escribía la empresa al ingresar                              | Se elige entre las asignadas; directo si solo hay una                      |
 | Cambio de empresa sin auditoría                                 | Sesión nueva por empresa; la anterior se cierra con el motivo `CompanySwitch` |
