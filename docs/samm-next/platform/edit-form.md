@@ -27,9 +27,18 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.7.0       | Formulario dinámico en la pestaña de edición de `/forms/{control}/new`, con interruptor para booleanos, combo de búsqueda y guardia de salida |
 | BASE DE DATOS | >= 0.7.0       | Columnas de formulario en `_columnas`, semillas de los cuatro primeros formularios y procedimientos `lkp_` de búsqueda                        |
 
+:::info **v0.8.0 - Oleada 1 (catálogos simples)**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                            |
+| ------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.8.0       | Tipos de campo `multiline` (texto largo) y `email` (correo con validación de formato) en la definición y en el alta     |
+| SAMM NEXT WEB | >= 0.8.0       | Área de texto para `multiline` y entrada de correo para `email`, con su validación en el formulario                     |
+| BASE DE DATOS | >= 0.8.0       | Semillas de 21 formularios de catálogo simples (ver «Formularios habilitados en la oleada 1»)                            |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`). Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`) y, para la oleada 1, el `0.8.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -45,6 +54,40 @@ Un formulario está habilitado cuando tiene campos marcados con `formNext = 1` e
 | `gen_bodega`    | `gen_bodega`    | Bodega (obligatorio), Código, Permitir salidas en rojo, Usa localización, Sucursal (combo) |
 
 Cualquier otro control responde `404`.
+
+### Formularios habilitados en la oleada 1 (release 0.8.0)
+
+La oleada 1 habilita 21 catálogos simples **sin llaves foráneas**, sin campos condicionales y sin efectos al guardar (el `.ascx.vb` de legacy solo llama al `ins_<tabla>`). Los booleanos son interruptores apagados por defecto (en legacy eran una lista de opciones obligatoria), salvo `seg_grupo.activo` y `ort_departamentoSolicitud.recibeSolicitudes`, que empiezan encendidos (`defectoNext = '1'`). El nombre es obligatorio en todos; el código y los demás campos son opcionales, salvo los indicados. El largo máximo es el de la columna real (300 para nombres, 100 para códigos), no el de 100 de la pantalla legacy.
+
+| Formulario                  | Campos (además de nombre y código)                                         |
+| --------------------------- | -------------------------------------------------------------------------- |
+| `cat_pruebaCheckList`       | Activo                                                                     |
+| `cat_tipoCatalogo`          | Afecta inventario, Afecta producción                                       |
+| `cnt_periodoContrato`       | -                                                                          |
+| `cnt_tipoContrato`          | -                                                                          |
+| `doc_centroCosto`           | -                                                                          |
+| `doc_condicion`             | Texto libre                                                                |
+| `doc_incoterm`              | -                                                                          |
+| `doc_medioSolicitud`        | -                                                                          |
+| `doc_opcion`                | -                                                                          |
+| `doc_tipoDocumento`         | Es salida, Mostrar bodega, Mostrar centro de costo, Mostrar Incoterm, Puede ser mayor, Puede ser menor, Es urgente |
+| `equ_estadoEquipo`          | Activo                                                                     |
+| `gen_impuesto`              | Valor (%) entre 0 y 100 (regla del `.ascx` legacy)                         |
+| `gen_moneda`                | Abreviatura (obligatoria), Cambio (obligatorio)                            |
+| `gen_tipoServicio`          | Tiene garantía, Días de garantía                                           |
+| `gen_unidad`                | -                                                                          |
+| `ort_departamentoSolicitud` | Recibe solicitudes                                                         |
+| `seg_grupo`                 | Activo                                                                     |
+| `ter_cargoContacto`         | -                                                                          |
+| `ter_estadoTercero`         | Activo                                                                     |
+| `ter_naturalezaTercero`     | El código también es obligatorio                                           |
+| `ter_sector`                | -                                                                          |
+
+Para crear en alguno de ellos el perfil necesita la acción `crear` del formulario (este release no concede permisos). Quedaron fuera de la oleada, entre otros: `cat_dimension`, `dis_estadoEvento` y `dis_motivoEvento` (su formulario está inactivo en `gui_funcionalidad`), `ort_motivoCancelacion` (guarda además los tipos de programación asociados), `gen_diaFestivo` (se crea desde un calendario propio), `equ_certificado` (pertenece a la aplicación móvil) y todo catálogo con llaves foráneas (siguientes oleadas).
+
+### Tipos de campo
+
+`text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime` y `fk`. Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
 
 ## Cómo funciona
 
@@ -65,6 +108,7 @@ El release `0.7.0` agrega estas columnas **nulas** a `_columnas` (las columnas d
 | `minimo`, `maximo`| Rango de los campos numéricos                                                                             |
 | `lookupSp`        | **Nombre** del procedimiento `lkp_` que lista las opciones de una llave foránea (nunca SQL)               |
 | `tablaReferencia` | Tabla a la que apunta la llave foránea real (informativa)                                                 |
+| `defectoNext`     | Valor inicial explícito del campo (release 0.8.0). Para un booleano `1`/`0`; vacío = el booleano empieza apagado |
 
 `etiqueta` (ya existente) y `ayuda` se siembran desde `res_metadata.resx` y `res_campoAyuda.resx` de legacy, solo en español, y **viven en la base de datos**, no en `lib/messages.ts`. Los scripts solo llenan valores nulos: lo que se edite a mano después se conserva. Las columnas de sistema (`id`, `uid`, `eid`, auditoría y `active`) nunca son campos del formulario.
 
@@ -94,7 +138,7 @@ Valores vacíos: el booleano vacío es `false`, la moneda vacía es `0`, y una l
 | ------------------------------------- | ----------------------------- | --------------------------------------- | ---------------------------------------------------------------------- |
 | `POST /rows` (crear)                  | Segmento del formulario + `crear` | Cualquier perfil con `crear` en el formulario | `eid` de la empresa de trabajo (padre u hoja); llaves foráneas dentro del alcance del `lkp_` |
 | `GET /fields` y `GET /fields/{campo}/options` | El mismo permiso          | Igual que crear                         | Solo la empresa de trabajo |
-| Formulario sin fila de acción `crear` | Ninguno                       | Nadie (403)                             | Solo los cuatro formularios habilitados                                |
+| Formulario sin fila de acción `crear` | Ninguno                       | Nadie (403)                             | Solo los formularios habilitados                                       |
 
 Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acceso o sin `crear`) → `400` (validación). No hay regla de empresa hoja.
 
