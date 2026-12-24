@@ -36,9 +36,18 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.8.0       | Área de texto para `multiline` y entrada de correo para `email`, con su validación en el formulario                     |
 | BASE DE DATOS | >= 0.8.0       | Semillas de 21 formularios de catálogo simples (ver «Formularios habilitados en la oleada 1»)                            |
 
+:::info **v0.9.0 - Oleada 2a (catálogos con llaves foráneas)**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.9.0       | Llave foránea obligatoria sin valor por defecto (400 si va vacía), clave única compuesta definida en metadatos (400 si el par ya existe) y combos de hasta 200 opciones |
+| SAMM NEXT WEB | >= 0.9.0       | Aviso «Hay más resultados. Escribe para refinar tu búsqueda.» cuando el combo llega al límite de 200 opciones                                 |
+| BASE DE DATOS | >= 0.9.0       | Columna `_columnas.claveUnicaNext`, 10 procedimientos `lkp_*` y semillas de 9 formularios (el noveno, `doc_tipoDocumento_tipoPendiente`, con su fila de formulario y clave única) |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`) y, para la oleada 1, el `0.8.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0` y para la oleada 2a el `0.9.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -85,6 +94,29 @@ La oleada 1 habilita 21 catálogos simples **sin llaves foráneas**, sin campos 
 
 Para crear en alguno de ellos el perfil necesita la acción `crear` del formulario (este release no concede permisos). Quedaron fuera de la oleada, entre otros: `cat_dimension`, `dis_estadoEvento` y `dis_motivoEvento` (su formulario está inactivo en `gui_funcionalidad`), `ort_motivoCancelacion` (guarda además los tipos de programación asociados), `gen_diaFestivo` (se crea desde un calendario propio), `equ_certificado` (pertenece a la aplicación móvil) y todo catálogo con llaves foráneas (siguientes oleadas).
 
+### Formularios habilitados en la oleada 2a (release 0.9.0)
+
+La oleada 2a habilita 9 catálogos **con llaves foráneas** (los 8 de la tabla y `doc_tipoDocumento_tipoPendiente`, abajo) cuyo `.ascx.vb` de legacy solo llama al `ins_<tabla>` al crear. La obligatoriedad sale de la lista de campos obligatorios de legacy (`RequiredFieldValidator` y `a_bln_obligatorio`): una llave foránea obligatoria **no admite valor vacío**, aunque la base de datos tenga la fila `0` como valor por defecto; una llave opcional vacía sigue guardando `0`. Los booleanos empiezan apagados, salvo `doc_evaluacion.activa` y `doc_pregunta.activa`, que empiezan encendidos.
+
+| Formulario               | Campos obligatorios                                                          | Combos (procedimiento `lkp_`)                                          |
+| ------------------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `cat_listaPrecio`        | Lista de precios, Descuento (%), Moneda                                       | Moneda (`lkp_gen_moneda`, «abreviatura - moneda»)                       |
+| `cat_seccionAtributo`    | Sección de atributo, Orden, Uso                                               | Uso (`lkp_cat_usoSeccionAtributo`)                                      |
+| `cat_subtipoCatalogo`    | Subtipo de catálogo, Tipo de catálogo                                         | Tipo de catálogo (`lkp_cat_tipoCatalogo`)                               |
+| `doc_evaluacion`         | Tema de evaluación, Subtipo de documento                                      | Subtipo (`lkp_doc_subtipoDocumento`, «tipo / subtipo»; solo subtipos de un tipo de documento activo) |
+| `doc_pregunta`           | Pregunta, Orden, Valor, Evaluación                                            | Evaluación (`lkp_doc_evaluacion`, solo las encendidas)                  |
+| `doc_opcionCondicion`    | Opción de condición, Condición                                                | Condición (`lkp_doc_condicion`)                                         |
+| `doc_prioridadDocumento` | Prioridad de documento, Tiempo de respuesta, Tipo de documento, Estrategia de prioridad | Tipo de documento (`lkp_doc_tipoDocumento`), Estrategia (`lkp_doc_estrategiaPrioridad`) |
+| `equ_opcionAtributo`     | Opción de atributo, Orden, Atributo                                           | Atributo (`lkp_cat_atributo`, «código - nombre»)                        |
+
+Todos los combos listan solo registros activos de la empresa de trabajo, excluyen la fila `0` y buscan en todas las columnas de su etiqueta. Un combo devuelve hasta **200** opciones; si llega a 200 la pantalla muestra «Hay más resultados. Escribe para refinar tu búsqueda.».
+
+**`doc_tipoDocumento_tipoPendiente`** (asociar una clasificación a un tipo de documento): tipo de documento y clasificación obligatorios, descripción opcional. En legacy solo existía la acción `crear` bajo una pestaña del tipo de documento, así que el release `0.9.0` (`DML/037`) crea una fila de formulario propia (sin padre: no aparece en el menú) y su acción `crear`, concedida **solo al perfil 2** (administrador); cualquier otro perfil necesita que se le conceda esa acción.
+
+**Clave única compuesta.** `_columnas.claveUnicaNext` agrupa campos de una tabla: los campos con el mismo valor forman **una** clave y el alta se rechaza con `400` (error en cada campo de la clave) si ya existe un registro **activo** de la empresa de trabajo con los mismos valores. Un registro desactivado no bloquea. Hoy solo la usa `doc_tipoDocumento_tipoPendiente` (`id_tipoDocumento` + `id_tipoPendiente`); es una regla nueva, legacy no la validaba.
+
+No se habilita `doc_estadoTipoDocumento`: su guardado reordena los estados, copia reglas del flujo documental y puede dar el estado a todos los perfiles; se atenderá en un plan propio.
+
 ### Tipos de campo
 
 `text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime` y `fk`. Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
@@ -109,6 +141,7 @@ El release `0.7.0` agrega estas columnas **nulas** a `_columnas` (las columnas d
 | `lookupSp`        | **Nombre** del procedimiento `lkp_` que lista las opciones de una llave foránea (nunca SQL)               |
 | `tablaReferencia` | Tabla a la que apunta la llave foránea real (informativa)                                                 |
 | `defectoNext`     | Valor inicial explícito del campo (release 0.8.0). Para un booleano `1`/`0`; vacío = el booleano empieza apagado |
+| `claveUnicaNext`  | Grupo de clave única (release 0.9.0). Los campos de la tabla con el mismo valor forman una clave compuesta que no puede repetirse entre registros activos de la empresa |
 
 `etiqueta` (ya existente) y `ayuda` se siembran desde `res_metadata.resx` y `res_campoAyuda.resx` de legacy, solo en español, y **viven en la base de datos**, no en `lib/messages.ts`. Los scripts solo llenan valores nulos: lo que se edite a mano después se conserva. Las columnas de sistema (`id`, `uid`, `eid`, auditoría y `active`) nunca son campos del formulario.
 
@@ -120,7 +153,7 @@ Un campo con `lookupSp` es un combo. El procedimiento debe existir en `sys.proce
 - Resultado: `id` y `label`.
 - Con `@p_id` informado devuelve solo esa fila **si está dentro del alcance**. La API usa esa llamada para volver a validar cada llave foránea que llega al guardar.
 
-Cambiar el filtro de un combo es editar el procedimiento. Procedimientos entregados: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
+Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla destino, reutilizado por todos los formularios que la referencian; la etiqueta es el nombre (o «tipo / subtipo», «abreviatura - moneda», «código - nombre» donde el nombre solo no basta) y `@p_q` busca en todas las columnas de la etiqueta. Procedimientos de la oleada 2a: `lkp_gen_moneda`, `lkp_cat_usoSeccionAtributo`, `lkp_cat_tipoCatalogo`, `lkp_doc_subtipoDocumento`, `lkp_doc_evaluacion`, `lkp_doc_condicion`, `lkp_doc_tipoDocumento`, `lkp_doc_estrategiaPrioridad`, `lkp_doc_tipoPendiente` y `lkp_cat_atributo`. Procedimientos anteriores: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
 
 ### Alta de un registro
 
@@ -155,14 +188,14 @@ Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acc
 | Método y ruta                                      | Descripción                                                                  |
 | -------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `GET /api/forms/{control}/fields?mode=create`      | Campos del formulario de alta (etiqueta, tipo, obligatorio, longitud, regex, ayuda, valor por defecto, `hasLookup`, orden) |
-| `GET /api/forms/{control}/fields/{campo}/options?q=` | Opciones `{ id, label }` (hasta 50) del combo de un campo, por su procedimiento `lkp_` |
+| `GET /api/forms/{control}/fields/{campo}/options?q=` | Opciones `{ id, label }` (hasta 200) del combo de un campo, por su procedimiento `lkp_` |
 | `POST /api/forms/{control}/rows`                   | Crea el registro. Devuelve `201` con `{ id }`                                |
 
 | Código             | HTTP | Cuándo                                                                               |
 | ------------------ | ---- | ------------------------------------------------------------------------------------ |
 | `NOT_FOUND`        | 404  | El formulario no está habilitado, o el campo no tiene combo                           |
 | `FORBIDDEN`        | 403  | Sin acceso al formulario o sin la acción `crear`                                      |
-| `VALIDATION`       | 400  | Errores por campo: obligatorio, longitud, formato, rango, tipo, campo no permitido, opción fuera de alcance |
+| `VALIDATION`       | 400  | Errores por campo: obligatorio (también una llave foránea obligatoria vacía), longitud, formato, rango, tipo, campo no permitido, opción fuera de alcance o inactiva, combinación repetida de una clave única |
 
 ### Herramientas MCP
 
