@@ -19,7 +19,7 @@ Catálogo de tipos de contrato laboral.
 | Columna | Tipo | Nulo | Clave | Default | Descripción |
 |---------|------|------|-------|---------|-------------|
 | name | NVARCHAR(500) | ✓ | - | - | - |
-| maxLoanPercentage | INT | ✓ | - | - | - |
+| maxLoanPercentage | INT | ✓ | - | - | Apalancamiento máximo permitido como porcentaje (100 = la cartera puede igualar ahorros más aportes). En el sistema anterior era una razón (1 = 100 %) (legado: MaxPorcPrestamo × 100) |
 
 ### Columnas Estándar
 
