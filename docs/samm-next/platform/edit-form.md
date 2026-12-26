@@ -54,9 +54,54 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.10.0      | Sin cambios de pantalla: el campo llega con su alias                                                                                          |
 | BASE DE DATOS | >= 0.10.0      | 4 procedimientos `lkp_*` (`lkp_doc_estadoTipoDocumento`, `lkp_seg_usuario`, `lkp_ter_cargoContacto`, `lkp_cat_catalogo_equipo`) y semillas de 2 formularios (`doc_motivoestado`, `ter_contacto`) |
 
+:::info **v0.11.0 - Atributos (`cat_atributo`) y campos condicionales**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.11.0      | Condiciones por campo (`visibleIf` y `requiredIf`), evaluadas de nuevo en el servidor; los combos devuelven propiedades extra por opción (`properties`); un número opcional vacío toma el valor numérico por defecto de la columna |
+| SAMM NEXT WEB | >= 0.11.0      | Los campos se ocultan, reaparecen y pasan a obligatorios en vivo según las condiciones; un campo oculto no se valida ni se envía               |
+| BASE DE DATOS | >= 0.11.0      | Columnas `_columnas.visibleSiNext` y `requeridoSiNext`, procedimientos `lkp_cat_seccionAtributo`, `lkp_equ_tipoAtributo` y `lkp_gen_unidad`, y semilla del formulario `cat_atributo` |
+
+:::info **v0.12.0 - Sistemas (`cat_sistema`), primer formulario con árbol**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.12.0      | Detección automática de un campo árbol (llave foránea a su propia tabla), publicado como `tree: true`; el padre vacío se guarda como `0` (raíz) |
+| SAMM NEXT WEB | >= 0.12.0      | Combo de árbol: opciones con la ruta completa (recortada por el medio si es larga), primera opción «(Raíz / sin padre)» y búsqueda sobre toda la ruta |
+| BASE DE DATOS | >= 0.12.0      | `lkp_cat_sistema` (plantilla de `lkp_` de árbol) y semilla del formulario `cat_sistema`                                                       |
+
+:::info **v0.13.0 - Motivos de cancelación (`ort_motivoCancelacion`), primer campo de asociación**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.13.0      | Tipo de campo `association` (lista de ids que se guarda en una tabla intermedia en la misma transacción que el registro); cada id se revalida con el `lkp_` del campo |
+| SAMM NEXT WEB | >= 0.13.0      | Grupo de casillas para el tipo `association`, con todas las opciones marcadas al abrir el formulario y botones «Marcar todas» / «Quitar todas» |
+| BASE DE DATOS | >= 0.13.0      | Columna `_columnas.asociacionNext`, `lkp_ort_tipoProgramacion` y semilla del formulario `ort_motivoCancelacion`                               |
+
+:::info **v0.14.0 - Perfiles (`seg_perfil`), primera tabla que no es multiempresa**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.14.0      | Una tabla con `_tablas.esMultiempresa = 0` escribe su fila siempre con `eid = '01'`; grupos de interruptores excluyentes (`exclusiveGroup`, `400` si dos están activos) |
+| SAMM NEXT WEB | >= 0.14.0      | Un interruptor de un grupo excluyente avisa en vivo cuando otro del grupo está activo; al guardar un perfil se abre su pestaña Permisos         |
+| BASE DE DATOS | >= 0.14.0      | Columna `_columnas.excluyenteNext` y semilla del formulario `seg_perfil`                                                                      |
+
+:::info **v0.15.0 - Terceros (`ter_tercero`), primer gancho de creación**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.15.0      | Ganchos de creación (`IFormCreateHook`) en la misma transacción que el alta; condiciones sobre varios campos (`campos`); grupo excluyente con líder; elección explícita Sí/No (`explicitChoice`); vacío guardado como `NULL` |
+| SAMM NEXT WEB | >= 0.15.0      | Elección Sí / No obligatoria y sin valor inicial; condiciones sobre varios campos; el líder del grupo (prospecto) deja los demás tipos en «No» |
+| BASE DE DATOS | >= 0.15.0      | Columna `_columnas.eleccionExplicitaNext`, cuatro `lkp_*` (`lkp_gen_zona`, `lkp_ter_estadoTercero`, `lkp_ter_naturalezaTercero`, `lkp_doc_formaPago`) y semilla del formulario `ter_tercero` |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0` y para la oleada 2b el `0.10.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` y para los terceros el `0.15.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -101,7 +146,7 @@ La oleada 1 habilita 21 catálogos simples **sin llaves foráneas**, sin campos 
 | `ter_naturalezaTercero`     | El código también es obligatorio                                           |
 | `ter_sector`                | -                                                                          |
 
-Para crear en alguno de ellos el perfil necesita la acción `crear` del formulario (este release no concede permisos). Quedaron fuera de la oleada, entre otros: `cat_dimension`, `dis_estadoEvento` y `dis_motivoEvento` (su formulario está inactivo en `gui_funcionalidad`), `ort_motivoCancelacion` (guarda además los tipos de programación asociados), `gen_diaFestivo` (se crea desde un calendario propio), `equ_certificado` (pertenece a la aplicación móvil) y todo catálogo con llaves foráneas (siguientes oleadas).
+Para crear en alguno de ellos el perfil necesita la acción `crear` del formulario (este release no concede permisos). Quedaron fuera de la oleada, entre otros: `cat_dimension`, `dis_estadoEvento` y `dis_motivoEvento` (su formulario está inactivo en `gui_funcionalidad`), `ort_motivoCancelacion` (guardaba además los tipos de programación asociados; se habilitó en el release 0.13.0 con un campo de asociación), `gen_diaFestivo` (se crea desde un calendario propio), `equ_certificado` (pertenece a la aplicación móvil) y todo catálogo con llaves foráneas (siguientes oleadas).
 
 ### Formularios habilitados en la oleada 2a (release 0.9.0)
 
@@ -140,9 +185,133 @@ La oleada 2b revisó 4 formularios y habilita **2**; los otros dos se descartaro
 - **Columnas con punto.** La columna `id_catalogo.equipo` de `cat_versionEquipo` se llama `id_catalogo_equipo` en la API, el MCP y la pantalla (el punto pasa a guion bajo; es también el nombre del parámetro `@p_id_catalogo_equipo`). Está probada en una transacción con reversión; el release incluye `lkp_cat_catalogo_equipo` («código - nombre», modelos activos) para cuando se habilite.
 - **Columna `NOT NULL` fuera del formulario.** La API la escribe con su valor vacío (apagado, texto vacío o 0), nunca `NULL`; una columna que admite `NULL` sigue en `NULL`.
 
+### Formulario de atributos `cat_atributo` (release 0.11.0)
+
+Crea un atributo de equipo en MAESTROS › Detalle Equipo › Atributos (acción `crear` del formulario; hoy solo la tiene el perfil 2, este release no concede permisos). `ins_cat_atributo` es un insert simple. El campo `nombreControl` no está en el formulario: el servidor guarda `''`. Los booleanos son interruptores (`esVariable` y `resaltado` empiezan encendidos, `esObligatorio` apagado); no hay regla de unicidad (como en legacy) ni se compara el mínimo con el máximo; se permiten decimales y negativos.
+
+| Orden | Campo (etiqueta)                      | Obligatorio | Detalle                                                                                  |
+| ----- | ------------------------------------- | ----------- | ---------------------------------------------------------------------------------------- |
+| 1     | `atributo` (Atributo)                 | Sí          | Hasta 900 caracteres                                                                      |
+| 2     | `atributo_codigo` (Código)            | No          | Hasta 100 caracteres                                                                      |
+| 3     | `id_seccionAtributo` (Sección)        | Sí          | Combo `lkp_cat_seccionAtributo`; cada opción trae la propiedad `uso`                       |
+| 4     | `esVariable` (Es variable)            | No          | Interruptor, encendido. **Visible si** el uso de la sección no es 2 (Documento)            |
+| 5     | `resaltado` (Resaltado)               | No          | Interruptor, encendido                                                                    |
+| 6     | `valorMinimo` (Valor mínimo)          | No          | Decimal. **Visible si** `esVariable` es verdadero; vacío o oculto guarda `0`               |
+| 7     | `ValorMaximo` (Valor máximo)          | No          | Igual que el mínimo                                                                       |
+| 8     | `id_tipoAtributo` (Tipo)              | Sí          | Combo `lkp_equ_tipoAtributo`                                                              |
+| 9     | `id_unidad` (Unidad)                  | No          | Combo `lkp_gen_unidad`; opcional para todos los tipos (legacy la exigía para el tipo Número) |
+| 10    | `esObligatorio` (Obligatorio)         | No          | Interruptor, apagado                                                                      |
+
+Los combos listan solo registros activos de la empresa de trabajo y sin la fila `0`. La sección además excluye las de uso `3` (`_columnas`, reservado del sistema), que tampoco se aceptan al guardar; las de uso `0` (sin uso: MOTOR, NIVELES...) sí se listan, con `uso = 0`, y dejan visibles «Es variable» y el rango. Las opciones del tipo «Lista» no se piden aquí: se configuran en su propio formulario.
+
+### Campos condicionales (`visibleSiNext` y `requeridoSiNext`)
+
+Cada campo puede llevar **una** condición de visibilidad (`_columnas.visibleSiNext`) y **una** de obligatoriedad (`_columnas.requeridoSiNext`). Son texto JSON (dato, nunca SQL ni código), nulo = sin condición:
+
+```json
+{ "campo": "id_seccionAtributo", "propiedad": "uso", "operador": "noEn", "valor": [2] }
+```
+
+| Miembro     | Significado                                                                                                  |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `campo`     | Campo del mismo formulario que se prueba (no puede ser el propio campo)                                       |
+| `propiedad` | Opcional. En vez del valor del campo, una propiedad de la opción elegida en su combo (columna extra de `lkp_`) |
+| `operador`  | Lista blanca: `igual` (un valor), `en` y `noEn` (lista de hasta 50 valores). No hay Y/O                       |
+| `valor`     | Número, texto o booleano (`igual`); arreglo no vacío de ellos (`en`, `noEn`)                                  |
+
+Reglas del motor, iguales en la API y en la pantalla:
+
+- Un campo **oculto vale vacío** (booleano `false`, número `0`, sin opción) también para las condiciones que lo prueban, de modo que las condiciones encadenan: en `cat_atributo`, una sección de Documento oculta `esVariable`, y como `esVariable` oculto es `false`, el rango también se oculta.
+- Un campo oculto **no se valida, no se exige y no se envía**. Si un cliente envía un valor para él, el servidor lo ignora y guarda su valor vacío (`false`, `0`, vacío).
+- `requeridoSiNext`: el campo es obligatorio si `requeridoNext = 1` **o** si la condición se cumple (y el campo está visible). El motor lo soporta y está probado, pero `cat_atributo` no lo usa.
+- El servidor **vuelve a evaluar** las condiciones con los valores recibidos y las propiedades de la opción que lee de su `lkp_` (nunca de lo que diga el cliente); una opción fuera de alcance se rechaza.
+- Una condición mal formada o que apunta a un campo inexistente, a un campo sin combo (con `propiedad`) o en ciclo es un error de metadatos: la API responde `500` para ese formulario en lugar de mostrar un campo que debía ocultarse.
+- Comparación: booleanos como `true`/`false`, números sin ceros sobrantes, texto sin espacios ni mayúsculas.
+
+`GET /api/forms/{control}/fields` publica `visibleIf` y `requiredIf` (o `null`) como `{ field, property, operator, value }` con los mismos operadores `igual`, `en`, `noEn`; las opciones de un combo traen `properties` (por ejemplo `{ "uso": 2 }`) cuando el `lkp_` devuelve columnas además de `id` y `label`.
+
+### Formulario de sistemas `cat_sistema` y campos árbol (release 0.12.0)
+
+Crea un sistema de equipo en MAESTROS › Detalle Equipo › Sistemas (acción `crear`; hoy solo el perfil 2, este release no concede permisos). `ins_cat_sistema` es un insert simple; la tabla no guarda nivel ni ruta.
+
+| Orden | Campo (etiqueta)                   | Obligatorio | Detalle                                                                                         |
+| ----- | ---------------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| 1     | `sistema` (Sistema)                | Sí          | Hasta 300 caracteres (el límite real de la columna; legacy cortaba en 100). Sin regla de unicidad |
+| 2     | `sistema_codigo` (Código)          | No          | Hasta 100 caracteres                                                                             |
+| 3     | `id_sistema` (Sistema padre)       | No          | Combo de árbol `lkp_cat_sistema`. Vacío = sistema raíz (se guarda `0`, la fila marcador inactiva) |
+
+Un campo es **árbol** cuando la llave foránea de su columna apunta a su propia tabla; la API lo detecta sola (sin bandera en `_columnas`) y publica `tree: true`. Para un campo árbol:
+
+- Las opciones son la **ruta** desde la raíz con solo nombres, separados por « › » (por ejemplo `Eléctrico › Iluminación › Luminarias`); una ruta de más de 400 caracteres se corta por el medio y conserva el nodo. En pantalla las rutas largas también se abrevian por el medio y la ruta completa queda como título y nombre accesible.
+- La búsqueda coincide con **cualquier nodo de la ruta**: escribir «Eléctrico» lista ese sistema y todos sus descendientes.
+- Un ancestro inactivo o de otra empresa oculta todo su subárbol; la fila `0` nunca se lista. Un padre fuera de ese alcance se rechaza al guardar (400). La profundidad no tiene límite funcional (tope técnico de 32 niveles en la consulta) y el procedimiento no se cae con ciclos.
+- La primera opción de la lista es «(Raíz / sin padre)» y es lo que muestra el campo vacío.
+- `lkp_cat_sistema` acepta además `@p_excluirId` (opcional): deja fuera ese nodo y todos sus descendientes. El alta no lo usa; la futura edición lo usará para impedir que un sistema sea su propio descendiente. `lkp_cat_sistema.sql` es la **plantilla** para los demás árboles (`gen_zona`, `gen_familia`, `rep_categoria`): se copia cambiando tabla, columna de nombre y columna padre.
+- Los sistemas de la empresa `01` no los ven las empresas `T01`/`T02`: el padre se limita a la empresa de trabajo, como en las oleadas anteriores.
+
+### Formulario de motivos de cancelación `ort_motivoCancelacion` y campos de asociación (release 0.13.0)
+
+Crea un motivo de cancelación en CONFIGURACIÓN › Servicio › Motivos cancelación (acción `crear`; hoy solo el perfil 2, este release no concede permisos). `ins_ort_motivoCancelacion` es un insert simple. Además del motivo se guardan los **tipos de programación** para los que se ofrece, en la misma transacción.
+
+| Orden | Campo (etiqueta)                                 | Obligatorio | Detalle                                                                                              |
+| ----- | ------------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------- |
+| 1     | `motivoCancelacion` (Motivo de cancelación)      | Sí          | Hasta 300 caracteres (el límite real; legacy cortaba en 100). Los nombres repetidos se permiten      |
+| 2     | `motivoCancelacion_codigo` (Código)              | No          | Hasta 100 caracteres                                                                                  |
+| 3     | `responsableServicio` (Responsable servicio)     | No          | Interruptor apagado por defecto; apagado y sin dato significan lo mismo (se guarda `false`)           |
+| 4     | `tiposProgramacion` (Tipos de programación)      | Sí (mínimo 1) | Grupo de casillas con los tipos activos de la empresa (`lkp_ort_tipoProgramacion`), todos marcados al abrir |
+
+Un motivo solo se ofrece (al cancelar o aplazar una programación) para los tipos con los que está asociado; sin ninguno no se ofrecería nunca, por eso el formulario exige al menos uno.
+
+Un **campo de asociación** (`type: "association"`) es una lista de opciones que se guarda en una tabla intermedia. No es una columna de la tabla del formulario: es una fila de metadatos de `_columnas` con `tipoVisual = 'association'` y la columna `asociacionNext`, un JSON con la tabla intermedia, la columna que apunta al registro nuevo y la que apunta a cada opción elegida:
+
+```json
+{"tabla":"ort_tipoProgramacion_motivoCancelacion","columnaPropia":"id_motivoCancelacion","columnaDestino":"id_tipoProgramacion"}
+```
+
+Sus opciones salen de `lookupSp` y su selección inicial de `defectoNext` (`all` = todas marcadas; la pantalla las marca, la API no aplica valor inicial). La API valida los nombres contra el catálogo de la base de datos antes de usarlos; un JSON mal formado, una tabla o columna inexistente o una columna `NOT NULL` que no sabe llenar es un error de metadatos (`500` para ese formulario).
+
+Al guardar:
+
+- `POST /rows` recibe un arreglo de ids, por ejemplo `"tiposProgramacion": [1, 2, 5]`. Los repetidos se descartan; un valor que no es un arreglo de enteros positivos, o más de 200 ids, da `400`.
+- **Cada id se revalida** con el `lkp_` del campo: un tipo inactivo, de otra empresa, inexistente o el tipo `0` da `400` en ese campo. Sin ningún id, `400` (el campo es obligatorio).
+- El registro y las filas intermedias se escriben en **una sola transacción**: si algo falla, no queda ninguno de los dos.
+- La escritura es por conjuntos y sirve también para editar: un id elegido sin fila se inserta activo (`uid` = `<licencia>_<id>`, auditoría del usuario), uno con la fila inactiva se reactiva y una fila cuyo id ya no se eligió se **desactiva** (`active = 0`), nunca se borra. Al crear solo hay inserciones; la edición y la duplicación reutilizarán la misma escritura.
+- Las opciones solo son las de la empresa de trabajo; un motivo y sus tipos pertenecen a esa empresa. En una empresa sin tipos de programación (hoy solo la `01` los tiene en la base de pruebas) el formulario no deja guardar.
+
+### Formulario de perfiles `seg_perfil` y tablas que no son multiempresa (release 0.14.0)
+
+Crea un perfil en SEGURIDAD › Perfiles (acción `crear` del formulario 7, concedida hoy solo al perfil 2; el perfil 1 pasa). `ins_seg_perfil` es un insert simple. El detalle de la funcionalidad está en [Perfiles](../security/profiles.md).
+
+| Orden | Campo (etiqueta)                       | Obligatorio | Detalle                                                                                         |
+| ----- | -------------------------------------- | ----------- | ----------------------------------------------------------------------------------------------- |
+| 1     | `perfil` (Perfil)                      | Sí          | Hasta 300 caracteres (el límite real; legacy cortaba en 100). **Único entre los perfiles activos, sin distinguir mayúsculas** (`claveUnicaNext`) |
+| 2     | `perfil_codigo` (Código)               | No          | Hasta 100 caracteres                                                                             |
+| 3     | `descripcion` (Descripción)            | No          | Hasta 300 caracteres                                                                             |
+| 4     | `mostrarBotones` (Mostrar botones)     | Interruptor | Empieza **encendido**                                                                            |
+| 5     | `paraCliente` (Para cliente)           | Interruptor | Empieza apagado; grupo excluyente `clienteProveedor`                                              |
+| 6     | `paraProveedor` (Para proveedor)       | Interruptor | Empieza apagado; mismo grupo: un perfil es de cliente **o** de proveedor, nunca de ambos (`400` en los dos campos) |
+
+Reglas nuevas del motor que introduce este formulario:
+
+- **Tabla que no es multiempresa.** Cuando `_tablas.esMultiempresa = 0` para la tabla del formulario, la fila nueva se escribe siempre con `eid = '01'` (la empresa compartida), sea cual sea la empresa de trabajo de quien crea, y la clave única se compara en `01`. Es genérico: se lee de `_tablas`, sin lista por formulario. Antes de `seg_perfil` ningún formulario habilitado estaba sobre una tabla así, de modo que ningún formulario anterior cambia.
+- **Grupo de interruptores excluyentes (`excluyenteNext`).** Los campos booleanos de la tabla con el mismo valor forman un grupo en el que a lo sumo uno puede estar activo. Si llegan dos o más activos, el servidor responde `400` con un error en cada uno. La API publica el grupo como `exclusiveGroup` y la pantalla avisa en vivo y bloquea el envío. Un grupo con un solo campo o con un campo que no es booleano es un error de metadatos.
+- **Comparación sin distinguir mayúsculas.** La unicidad usa el `=` de SQL Server, que sigue la intercalación de la base de datos (`Modern_Spanish_CI_AS` en la base de pruebas: no distingue mayúsculas pero **sí tildes**: «Técnico» y «Tecnico» son perfiles distintos). El motor no fuerza una intercalación propia.
+- **Después de guardar.** Un perfil nuevo no tiene permisos: la pantalla lo abre en su pestaña **Permisos** (`/security/profiles/{id}?tab=inc_menu`) con el botón «Guardar y asignar permisos».
+
+### Formulario de terceros `ter_tercero` y ganchos de creación (release 0.15.0)
+
+Crea un tercero en MAESTROS › Terceros (acción `crear` del formulario 52, concedida hoy solo al perfil 2; el perfil 1 pasa). El detalle de la funcionalidad (campos, reglas por tipo y sucursal predeterminada) está en [Terceros](./third-parties.md). Reglas nuevas del motor:
+
+- **Gancho de creación (`IFormCreateHook`).** Un efecto secundario del alta, identificado por el control del formulario. Decide con los valores ya validados y devuelve sentencias SQL con parámetros (`@h_*`, nunca valores dentro del texto) que se agregan al **mismo lote y la misma transacción** que el `ins_` y las tablas intermedias de los campos de asociación. Si algo falla, el tercero y su efecto se deshacen juntos. El primero es la sucursal predeterminada de un cliente.
+- **Condición sobre varios campos.** Una condición puede llevar `"campos": ["a", "b", ...]` (de 2 a 10) en lugar de `"campo"`: con `igual` o `en` se cumple si **alguno** de los campos coincide; con `noEn`, si **ninguno** coincide. No se combina con `propiedad`. Ejemplo: «algún tipo de tercero es Sí».
+- **Grupo excluyente con líder.** Un nombre de grupo que termina en `*` marca al líder: si el líder está activo ningún otro del grupo puede estarlo (`400` en cada interruptor activo), pero los demás **no** son excluyentes entre sí. Sin líder el grupo se comporta como en `seg_perfil`.
+- **Elección explícita Sí/No (`eleccionExplicitaNext`).** Un booleano con `1` es obligatorio, sin valor inicial: hay que enviar `true` o `false` (si falta, `400`). La API lo publica con `explicitChoice = true`, `required = true` y `default = null`; la pantalla muestra dos opciones «Sí» y «No» sin ninguna marcada.
+- **Formato del NIT.** Es una expresión regular **estática** (`_columnas.regex` con su `mensajeRegex`, igual para todas las empresas): `^\d{6,10}$`, el valor que tenía `validacionNit` de la empresa `01`. No se lee de `gen_config`. No hay dígito de verificación.
+- **Vacío como `NULL` (`defectoNext = 'NULL'`).** En una columna que admite `NULL`, un campo vacío u oculto se guarda `NULL` (no `0` ni el valor por defecto de la base) y no tiene valor inicial.
+
 ### Tipos de campo
 
-`text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime` y `fk`. Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
+`text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime`, `fk` y `association` (varias opciones que se guardan en una tabla intermedia). Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
 
 ## Cómo funciona
 
@@ -165,6 +334,9 @@ El release `0.7.0` agrega estas columnas **nulas** a `_columnas` (las columnas d
 | `tablaReferencia` | Tabla a la que apunta la llave foránea real (informativa)                                                 |
 | `defectoNext`     | Valor inicial explícito del campo (release 0.8.0). Para un booleano `1`/`0`; vacío = el booleano empieza apagado |
 | `claveUnicaNext`  | Grupo de clave única (release 0.9.0). Los campos de la tabla con el mismo valor forman una clave compuesta que no puede repetirse entre registros activos de la empresa |
+| `visibleSiNext`, `requeridoSiNext` | Condición JSON de visibilidad / obligatoriedad (release 0.11.0; ver «Campos condicionales») |
+| `asociacionNext`  | JSON de un campo de asociación (release 0.13.0): tabla intermedia, columna propia y columna destino. `NULL` = campo normal |
+| `excluyenteNext`  | Grupo de interruptores excluyentes (release 0.14.0): los campos booleanos con el mismo valor no pueden estar activos a la vez. `NULL` = sin grupo |
 
 `etiqueta` (ya existente) y `ayuda` se siembran desde `res_metadata.resx` y `res_campoAyuda.resx` de legacy, solo en español, y **viven en la base de datos**, no en `lib/messages.ts`. Los scripts solo llenan valores nulos: lo que se edite a mano después se conserva. Las columnas de sistema (`id`, `uid`, `eid`, auditoría y `active`) nunca son campos del formulario.
 
@@ -173,7 +345,7 @@ El release `0.7.0` agrega estas columnas **nulas** a `_columnas` (las columnas d
 Un campo con `lookupSp` es un combo. El procedimiento debe existir en `sys.procedures`, empezar por `lkp_` y cumplir este contrato:
 
 - Entradas: `@p_eid` (empresa de trabajo), `@p_q` (texto), `@p_limit` y `@p_id`.
-- Resultado: `id` y `label`.
+- Resultado: `id` y `label`; cualquier columna adicional (por ejemplo `uso` en `lkp_cat_seccionAtributo`) se publica como propiedad de la opción (`properties`) y puede probarse en una condición.
 - Con `@p_id` informado devuelve solo esa fila **si está dentro del alcance**. La API usa esa llamada para volver a validar cada llave foránea que llega al guardar.
 
 Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla destino, reutilizado por todos los formularios que la referencian; la etiqueta es el nombre (o «tipo / subtipo», «abreviatura - moneda», «código - nombre» donde el nombre solo no basta) y `@p_q` busca en todas las columnas de la etiqueta. Procedimientos de la oleada 2a: `lkp_gen_moneda`, `lkp_cat_usoSeccionAtributo`, `lkp_cat_tipoCatalogo`, `lkp_doc_subtipoDocumento`, `lkp_doc_evaluacion`, `lkp_doc_condicion`, `lkp_doc_tipoDocumento`, `lkp_doc_estrategiaPrioridad`, `lkp_doc_tipoPendiente` y `lkp_cat_atributo`. Oleada 2b: `lkp_doc_estadoTipoDocumento`, `lkp_ter_cargoContacto`, `lkp_seg_usuario` (solo `habilitado = 1`, etiqueta = nombre sin login; un usuario sin nombre sale como «(sin nombre) #id») y `lkp_cat_catalogo_equipo` (subtipo 1:1 de `cat_catalogo`: el `INNER JOIN` es el filtro). Procedimientos anteriores: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
@@ -186,7 +358,7 @@ Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla de
 
 El servidor decide `eid` (empresa de trabajo), `uid` (la licencia; el procedimiento lo completa como `<licencia>_<id>`), los usuarios de auditoría y `active`. Un valor enviado para una columna de sistema o para un campo que no está en el formulario se rechaza como error de ese campo. Los parámetros del procedimiento se derivan de `sys.parameters`; un parámetro que no es campo del formulario se envía como `NULL`.
 
-Valores vacíos: el booleano vacío es `false`, la moneda vacía es `0`, y una llave foránea opcional vacía usa la fila `0` («sin selección») que la base de datos ya usa como valor por defecto.
+Valores vacíos: el booleano vacío es `false`, la moneda vacía es `0`, un número opcional vacío toma el valor numérico por defecto de la columna cuando lo tiene (el rango de `cat_atributo` guarda `0`, nunca `NULL`), y una llave foránea opcional vacía usa la fila `0` («sin selección») que la base de datos ya usa como valor por defecto.
 
 ### Permisos y reglas
 
@@ -210,8 +382,8 @@ Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acc
 
 | Método y ruta                                      | Descripción                                                                  |
 | -------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `GET /api/forms/{control}/fields?mode=create`      | Campos del formulario de alta (etiqueta, tipo, obligatorio, longitud, regex, ayuda, valor por defecto, `hasLookup`, orden) |
-| `GET /api/forms/{control}/fields/{campo}/options?q=` | Opciones `{ id, label }` (hasta 200) del combo de un campo, por su procedimiento `lkp_` |
+| `GET /api/forms/{control}/fields?mode=create`      | Campos del formulario de alta (etiqueta, tipo, obligatorio, longitud, regex, ayuda, valor por defecto, `hasLookup`, orden, `visibleIf`, `requiredIf`) |
+| `GET /api/forms/{control}/fields/{campo}/options?q=` | Opciones `{ id, label, properties }` (hasta 200) del combo de un campo, por su procedimiento `lkp_` |
 | `POST /api/forms/{control}/rows`                   | Crea el registro. Devuelve `201` con `{ id }`                                |
 
 | Código             | HTTP | Cuándo                                                                               |
@@ -226,7 +398,7 @@ Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acc
 | --------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | `security_get_form_fields`        | Lectura   | Campos del formulario de alta: qué enviar, qué es obligatorio y los límites                      |
 | `security_list_form_field_options`| Lectura   | Opciones (id y texto) de un campo con combo, para elegir el id a enviar                          |
-| `security_create_form_row`        | Escritura | Crea un registro. **No es idempotente**: llamarla dos veces crea dos registros                   |
+| `security_create_form_row`        | Escritura | Crea un registro. **No es idempotente**: llamarla dos veces crea dos registros. Un campo de asociación se envía como arreglo de ids |
 
 Todas usan el mismo manejador y el mismo permiso que los servicios REST.
 
@@ -237,7 +409,13 @@ Todas usan el mismo manejador y el mismo permiso que los servicios REST.
 | Un `formsV/<tabla>.ascx` por tabla                            | Un formulario dinámico alimentado por `_columnas`                               |
 | Obligatorios y longitudes escritos en cada pantalla (100 caracteres) | Metadatos en la base de datos (`requeridoNext`, `longitudMax`)             |
 | Booleano con lista de opciones o casilla                      | Interruptor, `false` por defecto                                                |
+| Campos que se ocultan con código de cada pantalla (`s_seleccionarSeccion`) | Condiciones JSON en `_columnas` (`visibleSiNext`, `requeridoSiNext`), evaluadas igual en la pantalla y en el servidor |
+| `cat_atributo`: unidad obligatoria para el tipo Número, tres radios sin valor inicial | Unidad opcional para todos los tipos; interruptores con valor inicial |
 | Filtros de los combos en código de cada pantalla (`esempresapropia = 1`) | Procedimientos `lkp_` con un contrato fijo, reutilizados para validar |
+| `cat_sistema`: el padre se elegía en una lista plana, sin ruta ni protección contra ciclos | Combo de árbol con ruta, búsqueda sobre toda la ruta y `@p_excluirId` para la edición |
+| `ort_motivoCancelacion`: seis casillas fijas (los seis tipos de siempre), guardado en dos pasos sin transacción, se podía guardar un motivo sin tipos | Casillas según los tipos activos de la empresa, un solo guardado atómico y al menos un tipo obligatorio |
+| `seg_perfil`: nombre de hasta 100 caracteres, sin unicidad, cliente y proveedor a la vez solo se impedía en el navegador, la fila llevaba la empresa de trabajo aunque la tabla no es multiempresa | Nombre de hasta 300, único entre los perfiles activos sin distinguir mayúsculas, cliente y proveedor excluyentes también en el servidor, siempre `eid = '01'` |
+| `ter_tercero`: la sucursal del cliente se creaba en un segundo paso sin transacción (un fallo dejaba el tercero sin sucursal y mostraba otro error), una sucursal para cualquier tipo, NIT único solo entre cuatro tipos y también contra inactivos, tipo «cliente» marcado por defecto | Gancho en la misma transacción (todo o nada), sucursal `NIT-1` solo para clientes, NIT único entre los terceros activos de cualquier tipo, los cinco tipos sin valor por defecto |
 | Etiquetas y ayudas en archivos `.resx`                        | `_columnas.etiqueta` y `_columnas.ayuda`                                        |
 | Tablas `*_aux`                                                | NEXT no las llena; se eliminarán en el release final de corte                   |
 
