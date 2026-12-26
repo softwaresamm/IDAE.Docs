@@ -45,9 +45,18 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.9.0       | Aviso «Hay más resultados. Escribe para refinar tu búsqueda.» cuando el combo llega al límite de 200 opciones                                 |
 | BASE DE DATOS | >= 0.9.0       | Columna `_columnas.claveUnicaNext`, 10 procedimientos `lkp_*` y semillas de 9 formularios (el noveno, `doc_tipoDocumento_tipoPendiente`, con su fila de formulario y clave única) |
 
+:::info **v0.10.0 - Oleada 2b (estado y contacto, columnas con punto)**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.10.0      | Una columna cuyo nombre lleva punto (`id_catalogo.equipo`) se llama con alias (`id_catalogo_equipo`); una columna `NOT NULL` que no es campo se escribe apagada/vacía, nunca `NULL` |
+| SAMM NEXT WEB | >= 0.10.0      | Sin cambios de pantalla: el campo llega con su alias                                                                                          |
+| BASE DE DATOS | >= 0.10.0      | 4 procedimientos `lkp_*` (`lkp_doc_estadoTipoDocumento`, `lkp_seg_usuario`, `lkp_ter_cargoContacto`, `lkp_cat_catalogo_equipo`) y semillas de 2 formularios (`doc_motivoestado`, `ter_contacto`) |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0` y para la oleada 2a el `0.9.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0` y para la oleada 2b el `0.10.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -117,6 +126,20 @@ Todos los combos listan solo registros activos de la empresa de trabajo, excluye
 
 No se habilita `doc_estadoTipoDocumento`: su guardado reordena los estados, copia reglas del flujo documental y puede dar el estado a todos los perfiles; se atenderá en un plan propio.
 
+### Formularios habilitados en la oleada 2b (release 0.10.0)
+
+La oleada 2b revisó 4 formularios y habilita **2**; los otros dos se descartaron por lógica oculta en el guardado de legacy (y siguen respondiendo `404`).
+
+| Formulario         | Campos obligatorios                                    | Combos (procedimiento `lkp_`)                                                                              |
+| ------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `doc_motivoestado` | Motivo de estado, Estado                               | Estado (`lkp_doc_estadoTipoDocumento`, «tipo de documento / estado»; solo estados de un tipo activo)        |
+| `ter_contacto`     | Contacto, Tercero, Teléfono, Dirección                 | Tercero (`lkp_ter_tercero`), Usuario (`lkp_seg_usuario`: usuarios habilitados de la empresa, por nombre y sin mostrar el login; puede elegirse a sí mismo) |
+
+- `ter_contacto`: el acceso al portal (`codigoAcceso`, `accesoActivo`) **no es un campo**: nace apagado y no se puede enviar; las columnas de auditoría raras (`ter_cargoContacto_id_usuario_*`) no se muestran. `Email` es de tipo `email`. «Cargo del contacto» (`id_cargoContacto`) es un combo opcional (`lkp_ter_cargoContacto`: cargos activos de la empresa, por nombre); la base de datos no tiene llave foránea, así que la API lo revalida con el lookup como a los demás combos, y vacío se guarda como `NULL` (la columna no tiene valor por defecto). `cargo` admite 100 caracteres porque `ins_ter_contacto` recibe `nvarchar(100)`.
+- Descartados: `cat_versionEquipo` (al crear, legacy copia el detalle de tempario del modelo a la nueva versión) y `equ_prestamo` (legacy fija el estado en «solicitado», el combo de estado está deshabilitado, y el combo de usuario solo ofrece técnicos).
+- **Columnas con punto.** La columna `id_catalogo.equipo` de `cat_versionEquipo` se llama `id_catalogo_equipo` en la API, el MCP y la pantalla (el punto pasa a guion bajo; es también el nombre del parámetro `@p_id_catalogo_equipo`). Está probada en una transacción con reversión; el release incluye `lkp_cat_catalogo_equipo` («código - nombre», modelos activos) para cuando se habilite.
+- **Columna `NOT NULL` fuera del formulario.** La API la escribe con su valor vacío (apagado, texto vacío o 0), nunca `NULL`; una columna que admite `NULL` sigue en `NULL`.
+
 ### Tipos de campo
 
 `text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime` y `fk`. Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
@@ -153,7 +176,7 @@ Un campo con `lookupSp` es un combo. El procedimiento debe existir en `sys.proce
 - Resultado: `id` y `label`.
 - Con `@p_id` informado devuelve solo esa fila **si está dentro del alcance**. La API usa esa llamada para volver a validar cada llave foránea que llega al guardar.
 
-Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla destino, reutilizado por todos los formularios que la referencian; la etiqueta es el nombre (o «tipo / subtipo», «abreviatura - moneda», «código - nombre» donde el nombre solo no basta) y `@p_q` busca en todas las columnas de la etiqueta. Procedimientos de la oleada 2a: `lkp_gen_moneda`, `lkp_cat_usoSeccionAtributo`, `lkp_cat_tipoCatalogo`, `lkp_doc_subtipoDocumento`, `lkp_doc_evaluacion`, `lkp_doc_condicion`, `lkp_doc_tipoDocumento`, `lkp_doc_estrategiaPrioridad`, `lkp_doc_tipoPendiente` y `lkp_cat_atributo`. Procedimientos anteriores: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
+Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla destino, reutilizado por todos los formularios que la referencian; la etiqueta es el nombre (o «tipo / subtipo», «abreviatura - moneda», «código - nombre» donde el nombre solo no basta) y `@p_q` busca en todas las columnas de la etiqueta. Procedimientos de la oleada 2a: `lkp_gen_moneda`, `lkp_cat_usoSeccionAtributo`, `lkp_cat_tipoCatalogo`, `lkp_doc_subtipoDocumento`, `lkp_doc_evaluacion`, `lkp_doc_condicion`, `lkp_doc_tipoDocumento`, `lkp_doc_estrategiaPrioridad`, `lkp_doc_tipoPendiente` y `lkp_cat_atributo`. Oleada 2b: `lkp_doc_estadoTipoDocumento`, `lkp_ter_cargoContacto`, `lkp_seg_usuario` (solo `habilitado = 1`, etiqueta = nombre sin login; un usuario sin nombre sale como «(sin nombre) #id») y `lkp_cat_catalogo_equipo` (subtipo 1:1 de `cat_catalogo`: el `INNER JOIN` es el filtro). Procedimientos anteriores: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
 
 ### Alta de un registro
 
