@@ -99,9 +99,27 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.15.0      | Elección Sí / No obligatoria y sin valor inicial; condiciones sobre varios campos; el líder del grupo (prospecto) deja los demás tipos en «No» |
 | BASE DE DATOS | >= 0.15.0      | Columna `_columnas.eleccionExplicitaNext`, cuatro `lkp_*` (`lkp_gen_zona`, `lkp_ter_estadoTercero`, `lkp_ter_naturalezaTercero`, `lkp_doc_formaPago`) y semilla del formulario `ter_tercero` |
 
+:::info **v0.17.0 - Familias (`gen_familia`), tercer formulario con árbol**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.17.0      | Sin cambio de motor: el campo árbol de `gen_familia` se detecta solo (llave foránea a su propia tabla); descripciones MCP actualizadas      |
+| SAMM NEXT WEB | >= 0.17.0      | Sin cambio: el combo de árbol existente sirve a la nueva pantalla                                                                            |
+| BASE DE DATOS | >= 0.17.0      | `lkp_gen_familia` (copia de la plantilla de árbol) y semilla del formulario `gen_familia`                                                    |
+
+:::info **v0.18.0 - Zonas (`gen_zona`), segundo árbol con gancho de creación**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.18.0      | `IFormCreateHook.PrepareAsync` (reglas y valores derivados que necesitan la base de datos, antes del insert) y `GenZonaCreateHook` (código compuesto, `nivel`, código activo único); descripciones MCP actualizadas |
+| SAMM NEXT WEB | >= 0.18.0      | Prefijo de solo lectura con el código del padre junto al campo del código (`code-prefix.ts`); mensaje propio cuando el servidor rechaza el código |
+| BASE DE DATOS | >= 0.18.0      | `lkp_gen_zona_arbol` (plantilla de árbol más la propiedad `codigo`; el `lkp_gen_zona` plano no cambia) y semilla del formulario `gen_zona`  |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` y para los terceros el `0.15.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0` y para las zonas el `0.18.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -307,7 +325,43 @@ Crea un tercero en MAESTROS › Terceros (acción `crear` del formulario 52, con
 - **Grupo excluyente con líder.** Un nombre de grupo que termina en `*` marca al líder: si el líder está activo ningún otro del grupo puede estarlo (`400` en cada interruptor activo), pero los demás **no** son excluyentes entre sí. Sin líder el grupo se comporta como en `seg_perfil`.
 - **Elección explícita Sí/No (`eleccionExplicitaNext`).** Un booleano con `1` es obligatorio, sin valor inicial: hay que enviar `true` o `false` (si falta, `400`). La API lo publica con `explicitChoice = true`, `required = true` y `default = null`; la pantalla muestra dos opciones «Sí» y «No» sin ninguna marcada.
 - **Formato del NIT.** Es una expresión regular **estática** (`_columnas.regex` con su `mensajeRegex`, igual para todas las empresas): `^\d{6,10}$`, el valor que tenía `validacionNit` de la empresa `01`. No se lee de `gen_config`. No hay dígito de verificación.
-- **Vacío como `NULL` (`defectoNext = 'NULL'`).** En una columna que admite `NULL`, un campo vacío u oculto se guarda `NULL` (no `0` ni el valor por defecto de la base) y no tiene valor inicial.
+- **Vacío como `NULL` (`defectoNext = 'NULL'`).** En una columna que admite `NULL`, un campo vacío u oculto se guarda `NULL` (no `0` ni el valor por defecto de la base) y no tiene valor inicial. No usarlo en una llave foránea que una vista de grilla une con `INNER JOIN` (la fila desaparecería de la grilla); `ter_tercero` lo usa solo en los días de entrega.
+
+### Formulario de familias `gen_familia` (release 0.17.0)
+
+Crea una familia en MAESTROS › Familia (acción `crear` 828 del formulario 60; hoy solo el perfil 2, el perfil 1 pasa; este release no concede permisos). `ins_gen_familia` es un insert simple, sin efectos secundarios. Reutiliza el campo árbol de `cat_sistema`: no hay cambio de motor ni de pantalla.
+
+| Orden | Campo (etiqueta)                 | Obligatorio | Detalle                                                                                       |
+| ----- | -------------------------------- | ----------- | --------------------------------------------------------------------------------------------- |
+| 1     | `familia` (Familia)              | Sí          | Hasta 300 caracteres (el límite de la columna)                                                |
+| 2     | `familia_codigo` (Código)        | No          | Hasta 100 caracteres, **texto libre**: no se compone con el código del padre                  |
+| 3     | `id_familia` (Familia padre)     | No          | Combo de árbol `lkp_gen_familia`. Vacío o `0` = familia raíz (se guarda `0`, la fila marcador inactiva) |
+
+- Los nombres y códigos repetidos se permiten. El padre se limita a las familias activas de la empresa de trabajo; un padre inactivo, de otra empresa o inexistente se rechaza (400) y un ancestro inactivo oculta su subárbol.
+- Un padre vacío se guarda `0` (el valor por defecto de la columna) y nunca `NULL`: `view_gen_familia` hace `INNER JOIN` con el padre, y un `NULL` sacaría la fila de la grilla.
+- `lkp_gen_familia` acepta `@p_excluirId` (opcional) para la futura edición; el alta no lo usa.
+- Las pestañas Fallas configuradas y Resumen catálogo, Unificar, la edición y el flujo «nueva familia hija del nodo seleccionado» (con la grilla en árbol) quedan para otros planes.
+
+### Formulario de zonas `gen_zona` (release 0.18.0)
+
+Crea una zona en CONFIGURACIÓN › Zonas (acción `crear` 900 del formulario 445; hoy solo el perfil 2, el perfil 1 pasa; este release no concede permisos). `ins_gen_zona` es un insert simple. Es el segundo árbol y el primero cuyo código y nivel dependen del padre: lo resuelve un **gancho de creación** (`GenZonaCreateHook`), no metadatos nuevos.
+
+| Orden | Campo (etiqueta)                              | Obligatorio | Detalle                                                                                                  |
+| ----- | --------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
+| 1     | `zona` (Zona)                                 | Sí          | Hasta 300 caracteres. Los nombres repetidos se permiten                                                  |
+| 2     | `id_zona` (Zona padre)                        | No          | Combo de árbol `lkp_gen_zona_arbol`. Vacío o `0` = zona raíz (se guarda `0`, la fila marcador inactiva)  |
+| 3     | `zona_codigo` (Código)                        | Sí          | Solo se escribe el **último segmento**; la pantalla muestra el código del padre como prefijo de solo lectura |
+| 4     | `codigoExterno` (Código externo)              | No          | Hasta 50 caracteres; vacío se guarda `''` (el valor por defecto de la columna)                           |
+| 5     | `tiempoDesplazamiento` (Tiempo de desplazamiento (horas)) | No | Decimal >= 0 (coma o punto), en **horas**; vacío se guarda `NULL`                                |
+
+- `nivel` no es un campo: lo calcula el servidor (`nivel` del padre + 1; una raíz es 1).
+- **Código.** Se guarda `<código del padre>-<segmento escrito>` (solo el segmento si el padre no tiene código). El segmento no puede llevar `-`; el código completo no puede pasar de 100 caracteres; y no puede repetirse entre las zonas **activas** de la empresa de trabajo. Cada incumplimiento es un 400 sobre `zona_codigo`. La comprobación de repetido y el insert no son atómicos (como cualquier `claveUnicaNext`).
+- `lkp_gen_zona_arbol` devuelve además la propiedad `codigo` (el código de cada zona), que la pantalla usa como prefijo. `lkp_gen_zona` (plano, usado por terceros y usuarios) **no cambia**.
+- Un padre vacío se guarda `0` y nunca `NULL`: `view_gen_zona` hace `INNER JOIN` con el padre y un `NULL` sacaría la fila de la grilla. El padre se limita a las zonas activas de la empresa de trabajo; uno inactivo, de otra empresa o inexistente se rechaza (400) y un ancestro inactivo oculta su subárbol.
+- `tiempoDesplazamiento` vacío (`NULL`) es seguro: `a_sel_ort_infoProgramaciones` y `a_sel_ort_infoProgramaciones_m` lo leen con `isnull(tiempodesplazamiento, 0)`; las vistas que unen `gen_zona` solo lo reenvían.
+- Los datos que ya existen (zonas que son su propio padre, códigos repetidos, hijos sin el prefijo del padre) no se corrigen aquí; quedan para un ticket de limpieza. Edición, Unificar y la ventana de alta rápida quedan para otros planes (la edición tendrá que reprefijar los códigos y recalcular el `nivel` del subárbol al cambiar el padre).
+
+**Gancho con preparación.** `IFormCreateHook` ganó `PrepareAsync(contexto)`: corre después de validar los campos y las llaves foráneas y **antes** del insert, puede leer la base de datos, devolver errores por campo (400) y valores que se escriben (aquí `zona_codigo` compuesto, `nivel` y `codigoExterno`). `Build` sigue siendo el SQL de efectos secundarios de la misma transacción (`GenZonaCreateHook` no tiene).
 
 ### Tipos de campo
 
@@ -358,7 +412,7 @@ Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla de
 
 El servidor decide `eid` (empresa de trabajo), `uid` (la licencia; el procedimiento lo completa como `<licencia>_<id>`), los usuarios de auditoría y `active`. Un valor enviado para una columna de sistema o para un campo que no está en el formulario se rechaza como error de ese campo. Los parámetros del procedimiento se derivan de `sys.parameters`; un parámetro que no es campo del formulario se envía como `NULL`.
 
-Valores vacíos: el booleano vacío es `false`, la moneda vacía es `0`, un número opcional vacío toma el valor numérico por defecto de la columna cuando lo tiene (el rango de `cat_atributo` guarda `0`, nunca `NULL`), y una llave foránea opcional vacía usa la fila `0` («sin selección») que la base de datos ya usa como valor por defecto.
+Valores vacíos: el booleano vacío es `false`, la moneda vacía es `0`, un número opcional vacío toma el valor numérico por defecto de la columna cuando lo tiene (el rango de `cat_atributo` guarda `0`, nunca `NULL`), y una llave foránea opcional vacía usa la fila `0` («sin selección») que la base de datos ya usa como valor por defecto. Ese valor se lee del `DEFAULT` real de la columna (`sys.default_constraints`) aunque `_columnas.defecto` esté vacío, porque las vistas de las grillas hacen `INNER JOIN` con las tablas de los combos y un `NULL` donde legacy guarda `0` haría desaparecer el registro de la grilla y de la búsqueda; solo una columna sin `DEFAULT` queda en `NULL`.
 
 ### Permisos y reglas
 
@@ -413,6 +467,8 @@ Todas usan el mismo manejador y el mismo permiso que los servicios REST.
 | `cat_atributo`: unidad obligatoria para el tipo Número, tres radios sin valor inicial | Unidad opcional para todos los tipos; interruptores con valor inicial |
 | Filtros de los combos en código de cada pantalla (`esempresapropia = 1`) | Procedimientos `lkp_` con un contrato fijo, reutilizados para validar |
 | `cat_sistema`: el padre se elegía en una lista plana, sin ruta ni protección contra ciclos | Combo de árbol con ruta, búsqueda sobre toda la ruta y `@p_excluirId` para la edición |
+| `gen_familia`: el código se componía como `<código del padre>-<sufijo>`, aunque los datos existentes no lo siguen | El código es texto libre, igual que en `cat_sistema`; si el negocio lo pide, se compondrá en el servidor |
+| `gen_zona`: el código se componía en la pantalla como `<código del padre>-<texto>` y `nivel` era el número de segmentos del código; sin unicidad ni límite del código completo | El servidor compone el código, calcula `nivel` como el del padre + 1 (raíz = 1), rechaza `-` en el segmento, más de 100 caracteres y un código activo repetido; la pantalla muestra el prefijo de solo lectura |
 | `ort_motivoCancelacion`: seis casillas fijas (los seis tipos de siempre), guardado en dos pasos sin transacción, se podía guardar un motivo sin tipos | Casillas según los tipos activos de la empresa, un solo guardado atómico y al menos un tipo obligatorio |
 | `seg_perfil`: nombre de hasta 100 caracteres, sin unicidad, cliente y proveedor a la vez solo se impedía en el navegador, la fila llevaba la empresa de trabajo aunque la tabla no es multiempresa | Nombre de hasta 300, único entre los perfiles activos sin distinguir mayúsculas, cliente y proveedor excluyentes también en el servidor, siempre `eid = '01'` |
 | `ter_tercero`: la sucursal del cliente se creaba en un segundo paso sin transacción (un fallo dejaba el tercero sin sucursal y mostraba otro error), una sucursal para cualquier tipo, NIT único solo entre cuatro tipos y también contra inactivos, tipo «cliente» marcado por defecto | Gancho en la misma transacción (todo o nada), sucursal `NIT-1` solo para clientes, NIT único entre los terceros activos de cualquier tipo, los cinco tipos sin valor por defecto |

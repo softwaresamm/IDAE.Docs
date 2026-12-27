@@ -158,6 +158,17 @@ Después de la limpieza no vuelva a aplicar el manifest del release 0.4.0 sobre 
 | Carpeta de adjuntos de `GrillaAvanzada` | Posterior (depende de adjuntos) |
 | Formularios con pestañas, documentos y calendarios | Quedan en "En migración" hasta su propia funcionalidad |
 
+## Grilla en árbol (`cat_sistema`)
+
+Un formulario cuya tabla tiene una llave foránea a sí misma (el padre) puede mostrarse como árbol. Se activa con la bandera explícita `gui_grilla.arbolNext = 1` (release 0.19.0, por defecto 0; hoy `cat_sistema` y, desde el release 0.20.0, también `gen_zona` y `gen_familia`; `ter_sucursal` y las demás tablas con llave a sí mismas siguen planas). Sin bandera la grilla sigue plana y sin cambios.
+
+- **Metadatos**: `GET /api/forms/{control}/grid` agrega `tree: { parentColumn, nameColumn }` (nulo en una grilla plana). La columna del padre muestra la **ruta del padre** (`A › B`, vacía en una raíz); la columna del nombre es la primera columna de texto visible.
+- **Filas**: cada fila trae `id`, `path`, `depth` (1 = raíz), `parentId` y `hasChildren`. Solo se recorren filas activas de la empresa de trabajo, con tope de 32 niveles y protección contra ciclos; un ancestro inactivo o de otra empresa oculta su subárbol.
+- **Parámetros de `rows`**: sin `tree`, lista plana en orden de árbol (la búsqueda mira columnas propias y la ruta). `tree=roots` (raíces paginadas), `tree=children&parentId=` (hijos, hasta 100 por llamada; un nodo inexistente o inalcanzable responde 404), `tree=full` (árbol completo si tiene hasta 500 nodos, si no solo el total; con `search` devuelve los aciertos con sus ancestros, máximo 500, con `match`), `tree=unplaced` (filas que ninguna raíz alcanza: ciclo, padre inactivo o de otra empresa, más de 32 niveles).
+- **Interfaz**: `TreeDataTable` (`role=treegrid`, `aria-level/expanded/setsize/posinset`, tabindex móvil; teclas ↑ ↓ → ← Inicio Fin Enter). Un árbol pequeño llega en una sola llamada; uno grande carga raíces y expande los hijos bajo demanda. Las filas inalcanzables aparecen en el grupo «Sin ubicación en el árbol».
+- **MCP**: `security_list_form_rows` acepta `tree` y `parentId`; `security_get_form_grid` describe `tree`.
+- **Tamaños medidos** (lectura, copias de cliente): `gen_zona` 2.108 filas en `sn_roca`, 50 en `sn_Moffat`; `gen_familia` 118 y 28; `cat_sistema` 0 en las tres copias.
+
 ## Resultado Esperado
 
 1. **Menú conectado**: cada formulario habilitado abre su grilla desde el menú lateral, con el elemento activo resaltado.
