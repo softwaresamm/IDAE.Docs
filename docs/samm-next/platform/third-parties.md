@@ -50,7 +50,7 @@ Este documento describe cómo SAMM NEXT **crea un tercero** (`ter_tercero`) en M
 | Código, Fax, Email, Website, Representante, Clasificación (50), Notas | No | No      | No                   | Email con formato válido; Notas hasta 8000 caracteres                            |
 | Forma de pago, Días de entrega | No |                    |                      | **Solo se muestran si es proveedor**; una forma de pago vacía u oculta se guarda `0` (la fila marcador, como en legacy; un `NULL` haría desaparecer el tercero de la grilla) y los días de entrega vacíos, `NULL`         |
 
-4. Pulsar **Guardar y ver detalle** o **Guardar y crear otro**.
+4. Pulsar **Guardar y volver** o **Guardar y crear otro**.
 
 ## Reglas
 
