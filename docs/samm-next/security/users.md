@@ -52,17 +52,18 @@ Este documento describe cómo SAMM NEXT **crea un usuario** (`seg_usuario`) en S
 | Nombre, Cédula, Profesión, Dirección, Teléfono | No | Largos de la columna (100/100/100/300/100)                                                                  |
 | Email              | Sí          | Hasta 100 caracteres y con formato de correo. **No** se exige único. Ahí llega la invitación                                     |
 | Costo hora, Comisión (%) | No    | Vacíos se guardan en 0                                                                                                          |
-| Acceso activo      | Interruptor | Empieza encendido. Apagado: no se envía invitación                                                                               |
+| Habilitado         | Interruptor | Empieza encendido. Indica si el usuario trabaja actualmente en la empresa. Apagado exige apagar también «Acceso activo» (si no, `400`)  |
+| Acceso activo      | Interruptor | Empieza encendido. Indica si el usuario puede iniciar sesión. Apagado: no se envía invitación                                    |
 | Aplica recargo     | Sí          | Respuesta explícita Sí/No, sin valor inicial                                                                                     |
 | Sexo               | Sí          | Respuesta explícita Masculino/Femenino, sin valor inicial                                                                        |
 
 3. Pulsar **Guardar y ver detalle** (o **Guardar y crear otro**). El mensaje dice si el correo de invitación salió.
 
-El servidor fija por su cuenta `habilitado` y `cambiarClave` en encendido, deja la clave vacía y la empresa del usuario es la **empresa de trabajo** de quien lo crea. Enviar `clave`, `habilitado`, `cambiarClave`, `eid` u otro campo que no es del formulario responde `400`.
+«Habilitado» (trabaja en la empresa) y «Acceso activo» (puede iniciar sesión) son campos distintos, pero **un usuario no habilitado no puede tener acceso activo**: esa combinación responde `400` con el error en «Acceso activo». Sin habilitar y sin acceso el usuario se crea sin invitación. El servidor fija por su cuenta `cambiarClave` en encendido, deja la clave vacía y la empresa del usuario es la **empresa de trabajo** de quien lo crea. Enviar `clave`, `cambiarClave`, `eid` u otro campo que no es del formulario responde `400`.
 
 ## Qué se escribe (una sola transacción)
 
-1. El usuario con `ins_seg_usuario` (clave vacía, `cambiarClave = 1`, `habilitado = 1`, contadores en cero).
+1. El usuario con `ins_seg_usuario` (clave vacía, `cambiarClave = 1`, `habilitado` y `accesoActivo` según el formulario, contadores en cero).
 2. Su fila en `seg_usuario_empresa`: empresa de trabajo + el perfil elegido (no se asignan otras empresas en este paso).
 3. Si hay invitación, el token de un solo uso (`seg_tokenRecuperacion`; solo se guarda su hash SHA-256).
 
@@ -76,7 +77,7 @@ Se reutiliza el flujo de «¿Olvidaste tu contraseña?»: el correo lleva un enl
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sent`              | El usuario se creó y el correo se entregó al servidor de correo                                                                                  |
 | `notSent`           | El usuario se creó pero no salió el correo (sin `Web__PublicUrl`, sin configuración de correo de la empresa, o el servidor de correo lo rechazó). La persona puede usar «¿Olvidaste tu contraseña?» con su usuario y correo |
-| `notRequested`      | Acceso activo apagado: no se envía invitación                                                                                                    |
+| `notRequested`      | Acceso activo o Habilitado apagado: no se envía invitación                                                                                                    |
 
 La respuesta y los registros **nunca** incluyen la contraseña, el hash, el token ni el enlace. El correo se envía con la configuración de correo de la **empresa de trabajo**.
 
