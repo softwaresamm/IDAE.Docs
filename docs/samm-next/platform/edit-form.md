@@ -117,9 +117,36 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.18.0      | Prefijo de solo lectura con el código del padre junto al campo del código (`code-prefix.ts`); mensaje propio cuando el servidor rechaza el código |
 | BASE DE DATOS | >= 0.18.0      | `lkp_gen_zona_arbol` (plantilla de árbol más la propiedad `codigo`; el `lkp_gen_zona` plano no cambia) y semilla del formulario `gen_zona`  |
 
+:::info **v0.21.0 - Elementos de catálogo (`cat_catalogo_repuesto`), primer formulario maestro / hijo**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.21.0      | Formularios maestro / hijo (una tabla con punto, `cat_catalogo.repuesto`, cuyo `ins_` también escribe el maestro `cat_catalogo`): campos del maestro, procedimiento `ins_cat_catalogo_repuesto` y alta de ambas filas en UNA transacción; filtro fijo de un combo (`@p_filtro`); número opcional vacío que guarda su `defectoNext` (0); `CatalogoCreateHook` (código de inventario único) |
+| SAMM NEXT WEB | >= 0.21.0      | Sin cambio de pantalla: el combo del subtipo recibe del servidor solo los subtipos del tipo; el 400 por código de inventario repetido nombra el elemento existente |
+| BASE DE DATOS | >= 0.21.0      | Columna `_columnas.filtroLookupNext`, `lkp_cat_subtipoCatalogo`, `lkp_gen_impuesto`, `lkp_cat_marca`, `lkp_gen_tipoServicio` y semilla del formulario `cat_catalogo_repuesto` |
+
+:::info **v0.23.0 - Elementos de catálogo: equipo, producto y otro**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.23.0      | Una columna entera con lookup es llave foránea sea cual sea su `tipoVisual`; el resto del motor maestro / hijo es el del 0.21.0              |
+| SAMM NEXT WEB | >= 0.23.0      | Sin cambios de pantalla (las condiciones por id del subtipo ya las evaluaba el formulario)                                                   |
+| BASE DE DATOS | >= 0.23.0      | `lkp_alq_periodoAlquiler` y semillas de `cat_catalogo_equipo`, `cat_catalogo_producto` y `cat_catalogo_otro`                                  |
+
+:::info **v0.24.0 - Elementos de catálogo: actividad y tempario**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.24.0      | Valor fijo de un parámetro que no es campo (fila de `_columnas` con `formNext = 0` y `defectoNext`); `TemparioCreateHook` (período mayor que 0 al proyectar)  |
+| SAMM NEXT WEB | >= 0.24.0      | Mensaje propio de la regla del período en los dos campos del tempario                                                                         |
+| BASE DE DATOS | >= 0.24.0      | `lkp_cat_modoAjusteTempario` y semillas de `cat_catalogo_actividad` y `cat_catalogo_tempario`                                                 |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0` y para las zonas el `0.18.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -155,7 +182,7 @@ La oleada 1 habilita 21 catálogos simples **sin llaves foráneas**, sin campos 
 | `equ_estadoEquipo`          | Activo                                                                     |
 | `gen_impuesto`              | Valor (%) entre 0 y 100 (regla del `.ascx` legacy)                         |
 | `gen_moneda`                | Abreviatura (obligatoria), Cambio (obligatorio)                            |
-| `gen_tipoServicio`          | Tiene garantía, Días de garantía                                           |
+| `gen_tipoServicio`          | Tiene garantía; Días de garantía solo se muestra y es obligatorio si tiene garantía (oculto se guarda 0) |
 | `gen_unidad`                | -                                                                          |
 | `ort_departamentoSolicitud` | Recibe solicitudes                                                         |
 | `seg_grupo`                 | Activo                                                                     |
@@ -363,6 +390,54 @@ Crea una zona en CONFIGURACIÓN › Zonas (acción `crear` 900 del formulario 44
 
 **Gancho con preparación.** `IFormCreateHook` ganó `PrepareAsync(contexto)`: corre después de validar los campos y las llaves foráneas y **antes** del insert, puede leer la base de datos, devolver errores por campo (400) y valores que se escriben (aquí `zona_codigo` compuesto, `nivel` y `codigoExterno`). `Build` sigue siendo el SQL de efectos secundarios de la misma transacción (`GenZonaCreateHook` no tiene).
 
+### Formularios de elementos de catálogo `cat_catalogo_repuesto` (release 0.21.0, cortes S0 y S1)
+
+Crea un elemento de catálogo de tipo **repuesto** en MAESTROS › Elementos (formulario 85, acción `crear` 835; hoy solo el perfil 2, el perfil 1 pasa; este release no concede permisos). En la base de datos un elemento son **dos filas con el mismo id**: el maestro `cat_catalogo` (compartido por los seis tipos) y el hijo de su tipo (`cat_catalogo.repuesto`). El procedimiento legacy `ins_cat_catalogo_repuesto` llama a `ins_cat_catalogo` y luego inserta el hijo, sin transacción; NEXT lo ejecuta dentro de **una sola transacción** (si el hijo falla no queda el maestro huérfano). No se escribe nada más (ni bodega, ni lista de precios, ni tarifa, ni atributo, ni imagen).
+
+| Orden | Campo (etiqueta)                                 | Obligatorio | Detalle                                                                                           |
+| ----- | ------------------------------------------------ | ----------- | ------------------------------------------------------------------------------------------------- |
+| 1     | `catalogo_repuesto` (Repuesto)                   | Sí          | Hasta 300. Es el nombre del maestro y del hijo (un solo campo)                                    |
+| 2     | `codigoInventario` (Código de inventario)        | Sí          | Hasta 50. Único entre los elementos de catálogo **activos** de la empresa, de **cualquier tipo**; el 400 nombra el elemento que ya lo tiene |
+| 3     | `catalogo_codigo` (Código alterno)               | No          | Hasta 100                                                                                         |
+| 4-8   | `id_marca`, `id_familia`, `id_subtipoCatalogo`, `id_impuesto`, `id_unidad` | Sí | Combos `lkp_cat_marca`, `lkp_gen_familia` (cualquier familia activa), `lkp_cat_subtipoCatalogo` (solo los subtipos del tipo repuesto), `lkp_gen_impuesto`, `lkp_gen_unidad` |
+| 9-13  | `precioVenta`, `peso`, `garantiaDias`, `garantiaHoras`, `tiempoConsecucion` | No | Vacío guarda `0`                                                          |
+| 14-15 | `esNacional`, `vigente`                          | Sí          | Respuesta Sí / No explícita, sin valor inicial                                                    |
+| 16-17 | `descripcion` (texto largo), `bloquearCostear`   | No          | `bloquearCostear` empieza en No                                                                   |
+
+- **Campos del maestro.** Cuando la tabla del formulario lleva punto, el punto antes del primer `.` es su maestro. Una fila de `_columnas` con `tabla = 'cat_catalogo.repuesto'` cuya columna no existe en el hijo pero sí en `cat_catalogo` es un campo del maestro: toma de la columna del maestro el tipo, si admite `NULL` y el valor por defecto. Por eso el obligatorio, el orden, la etiqueta y el combo de cada campo del maestro se siembran **por tipo de catálogo**, con filas de `_columnas` cuya clave es la tabla hija (no se tocan las filas del propio `cat_catalogo`, que son de la grilla). `claveUnicaNext` sobre una columna del maestro se busca en la tabla maestra.
+- **Procedimiento.** El nombre se arma cambiando el punto por `_` (`cat_catalogo.repuesto` → `ins_cat_catalogo_repuesto`), igual que la vista de la grilla.
+- **Filtro fijo de un combo.** `_columnas.filtroLookupNext` (entero) se pasa al `lkp_` como entrada extra `@p_filtro`, tanto al listar como al revalidar el id al guardar. `lkp_cat_subtipoCatalogo` lo lee como el tipo de catálogo (`cat_tipoCatalogo.id`; repuesto = 2), así un subtipo de otro tipo ni se ofrece ni se acepta (400). Un campo sin filtro se sigue llamando con las cuatro entradas del contrato.
+- **Números opcionales.** `defectoNext` numérico (`0`) en una columna que admite `NULL` es el valor que se guarda cuando el campo queda vacío (y el valor inicial que se muestra). Sin él, un número opcional vacío sigue tomando el valor numérico por defecto de la columna, o `NULL`.
+- **Llaves foráneas.** Una llave opcional o vacía guarda el valor por defecto `0` de la columna (nunca `NULL`): `view_cat_catalogo_repuesto` hace `INNER JOIN` con usuarios, el maestro, familia, subtipo, unidad, impuesto, marca y empresa, y un `NULL` sacaría la fila de la grilla y de la búsqueda.
+- **Código de inventario.** `CatalogoCreateHook` (uno por cada formulario de catálogo) compara con los elementos activos de la empresa en `cat_catalogo`, sea cual sea su tipo. Como cualquier `claveUnicaNext`, la comprobación y el insert no son atómicos.
+- Actividad y tempario usan el mismo motor y llegan en sus propios cortes; hasta que tengan semilla su formulario sigue respondiendo 404. Pestañas, `duplicar`, importar, editar y eliminar quedan para otros planes.
+
+#### Equipo, producto y otro (release 0.23.0, cortes S2 a S4)
+
+El release `0.22.0` pertenece a otro cambio; estos tres formularios van en el `0.23.0` (`DML/062` a `067`, más `lkp_alq_periodoAlquiler`). Cada uno es la misma pareja maestro / hijo: el nombre es un solo campo (`catalogo_equipo`, `catalogo_producto`, `catalogo_otro`) y el código de inventario es único entre los elementos activos de cualquier tipo.
+
+| Tipo (formulario)                          | Campos propios                                                                                                           | Reglas                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Equipo (`cat_catalogo_equipo`, 78 / 833)   | Marca (obligatoria), `garantiaMeses`, `garantiaHoras`, `manejaHorometro`                                                 | Sin unidad (se guarda `0`); meses vacíos = `NULL`, horas vacías = `0`; subtipos del tipo Equipos                         |
+| Producto (`cat_catalogo_producto`, 122 / 840) | Solo los campos del maestro; la unidad es obligatoria                                                                 | Subtipos del tipo Productos                                                                                              |
+| Otro (`cat_catalogo_otro`, 123 / 841)      | `costo`, `periodoAlquiler` (combo `lkp_alq_periodoAlquiler`: hora, día, mes, semana, mes calendario, unidad, hora transcurrida) | Subtipos del tipo Otros. Subtipo 12 «Tarifa de Alquiler»: el costo se oculta (se guarda `0`) y el período es obligatorio; con otro subtipo el costo es obligatorio y el período opcional |
+
+- La regla del subtipo 12 son condiciones de `_columnas` sobre el **id** de la opción elegida en el combo del subtipo (`visibleSiNext` / `requeridoSiNext`, sin `propiedad`); el servidor y la pantalla las evalúan igual. Si el subtipo «Tarifa de Alquiler» de un cliente tiene otro id, hay que cambiar esa metadata (un indicador en `cat_subtipoCatalogo` queda como mejora).
+- Una columna entera con `lookupSp` es llave foránea aunque no tenga FK en la base ni `tipoVisual = 'fk'` (`periodoAlquiler`); su tipo de grilla sigue siendo `number`.
+- **Producto depende del estado de cada cliente.** El formulario funciona solo si la fila del formulario 122 está activa y la acción `crear` 840 está activa y concedida al perfil (con el formulario inactivo todo responde 404, también al perfil 1; sin la acción o sin la concesión, 403). La fila de `gui_grilla` no hace falta para crear: sin ella el alta funciona y solo la grilla (`GET /api/forms/cat_catalogo_producto/rows`) responde 404. Este release no activa filas, no concede permisos y no agrega filas de grilla.
+
+#### Actividad y tempario (release 0.24.0, cortes S5 y S6)
+
+| Tipo (formulario)                              | Campos propios                                                                                                           | Reglas                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Actividad (`cat_catalogo_actividad`, 120 / 838) | `esProductiva` (empieza en No), `duracionEstimada` (vacío = 0), `dias_garantia`, `procedimiento` (texto largo)          | Todos los campos se muestran siempre. Sin `esNacional` ni `tiempoConsecucion`: `esNacional` se guarda en Sí (valor por defecto de la columna) y `tiempoConsecucion` queda `NULL`. Subtipos del tipo Actividades |
+| Tempario (`cat_catalogo_tempario`, 121 / 839)   | Tipo de servicio (obligatorio), `enTaller`, `detieneEquipos`, `facturaTodo`, `proyectar`, `esNacional` (cinco respuestas Sí / No obligatorias y sin valor inicial), `horasDetencion`, `duracionEstimada` (vacío = 0) | Sin unidad (se guarda `0`); `porcGarantia` y `porcTropicalizacion` no son campos (se guardan `0`). Subtipos del tipo Temparios |
+
+- **Tempario proyectado.** `periodoDias`, `periodoHoras`, `modoAjuste` (lista `lkp_cat_modoAjusteTempario`: horómetro exacto `0`, horómetro tempario `1`, ciclo tempario `2`), `incluirMenores` y `esCiclico` solo aparecen cuando `proyectar` = Sí (`visibleSiNext`); ocultos se guardan `0` / No. Con `proyectar` = Sí, `periodoHoras` o `periodoDias` debe ser mayor que 0 (400 en los dos campos). Esa comparación **no es una condición de metadatos** (el motor solo compara igual / en / no en): la hace `TemparioCreateHook` antes del insert.
+- **Valor fijo de un parámetro que no es campo.** Una fila de `_columnas` de la tabla hija con `formNext = 0` y `defectoNext` fija el valor de ese parámetro del `ins_` (`1` / `0`, un número, texto o `NULL`; se convierte al tipo de la columna). Lo usa la actividad para `esNacional`. Sin esa fila, una columna `NOT NULL` que no es campo se escribe con su valor vacío (Sí/No = No, número = 0, texto = vacío).
+- `modoAjuste` es la única lista cuyo valor `0` es una opción real (el combo lo muestra y se guarda `0`, igual que si se deja vacío).
+- Actividad: el legacy ocultaba campos por empresa según `gen_config` módulo `catalogo`, config `CamposActividad`; NEXT los muestra siempre. En las bases revisadas (`sn_roca`, `sn_Moffat`, `sn_basica`, `sn_next_test`) ninguna empresa tiene esa fila.
+
 ### Tipos de campo
 
 `text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime`, `fk` y `association` (varias opciones que se guardan en una tabla intermedia). Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
@@ -391,6 +466,7 @@ El release `0.7.0` agrega estas columnas **nulas** a `_columnas` (las columnas d
 | `visibleSiNext`, `requeridoSiNext` | Condición JSON de visibilidad / obligatoriedad (release 0.11.0; ver «Campos condicionales») |
 | `asociacionNext`  | JSON de un campo de asociación (release 0.13.0): tabla intermedia, columna propia y columna destino. `NULL` = campo normal |
 | `excluyenteNext`  | Grupo de interruptores excluyentes (release 0.14.0): los campos booleanos con el mismo valor no pueden estar activos a la vez. `NULL` = sin grupo |
+| `filtroLookupNext` | Filtro fijo de un combo (release 0.21.0): se pasa al `lkp_` como `@p_filtro`. `NULL` = sin filtro (el `lkp_` se llama con sus cuatro entradas) |
 
 `etiqueta` (ya existente) y `ayuda` se siembran desde `res_metadata.resx` y `res_campoAyuda.resx` de legacy, solo en español, y **viven en la base de datos**, no en `lib/messages.ts`. Los scripts solo llenan valores nulos: lo que se edite a mano después se conserva. Las columnas de sistema (`id`, `uid`, `eid`, auditoría y `active`) nunca son campos del formulario.
 
@@ -402,7 +478,7 @@ Un campo con `lookupSp` es un combo. El procedimiento debe existir en `sys.proce
 - Resultado: `id` y `label`; cualquier columna adicional (por ejemplo `uso` en `lkp_cat_seccionAtributo`) se publica como propiedad de la opción (`properties`) y puede probarse en una condición.
 - Con `@p_id` informado devuelve solo esa fila **si está dentro del alcance**. La API usa esa llamada para volver a validar cada llave foránea que llega al guardar.
 
-Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla destino, reutilizado por todos los formularios que la referencian; la etiqueta es el nombre (o «tipo / subtipo», «abreviatura - moneda», «código - nombre» donde el nombre solo no basta) y `@p_q` busca en todas las columnas de la etiqueta. Procedimientos de la oleada 2a: `lkp_gen_moneda`, `lkp_cat_usoSeccionAtributo`, `lkp_cat_tipoCatalogo`, `lkp_doc_subtipoDocumento`, `lkp_doc_evaluacion`, `lkp_doc_condicion`, `lkp_doc_tipoDocumento`, `lkp_doc_estrategiaPrioridad`, `lkp_doc_tipoPendiente` y `lkp_cat_atributo`. Oleada 2b: `lkp_doc_estadoTipoDocumento`, `lkp_ter_cargoContacto`, `lkp_seg_usuario` (solo `habilitado = 1`, etiqueta = nombre sin login; un usuario sin nombre sale como «(sin nombre) #id») y `lkp_cat_catalogo_equipo` (subtipo 1:1 de `cat_catalogo`: el `INNER JOIN` es el filtro). Procedimientos anteriores: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
+Cambiar el filtro de un combo es editar el procedimiento. Un `lkp_` por tabla destino, reutilizado por todos los formularios que la referencian; la etiqueta es el nombre (o «tipo / subtipo», «abreviatura - moneda», «código - nombre» donde el nombre solo no basta) y `@p_q` busca en todas las columnas de la etiqueta. Procedimientos de la oleada 2a: `lkp_gen_moneda`, `lkp_cat_usoSeccionAtributo`, `lkp_cat_tipoCatalogo`, `lkp_doc_subtipoDocumento`, `lkp_doc_evaluacion`, `lkp_doc_condicion`, `lkp_doc_tipoDocumento`, `lkp_doc_estrategiaPrioridad`, `lkp_doc_tipoPendiente` y `lkp_cat_atributo`. Oleada 2b: `lkp_doc_estadoTipoDocumento`, `lkp_ter_cargoContacto`, `lkp_seg_usuario` (solo `habilitado = 1`, etiqueta = nombre sin login; un usuario sin nombre sale como «(sin nombre) #id») y `lkp_cat_catalogo_equipo` (subtipo 1:1 de `cat_catalogo`: el `INNER JOIN` es el filtro). Elementos de catálogo (release 0.21.0): `lkp_cat_subtipoCatalogo` (con el filtro opcional `@p_filtro` = tipo de catálogo), `lkp_gen_impuesto`, `lkp_cat_marca` y `lkp_gen_tipoServicio`; `lkp_gen_familia` y `lkp_gen_unidad` se reutilizan. Procedimientos anteriores: `lkp_ter_sucursal_propia` (sucursales de los terceros de la empresa propia, `esEmpresaPropia = 1`, para `gen_bodega.id_sucursal`) y `lkp_ter_tercero` (terceros activos de la empresa, para `cat_marca.id_tercero_fabricante`).
 
 ### Alta de un registro
 
@@ -428,7 +504,8 @@ Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acc
 
 - Máquina de estados `modo (ver | crear | editar) × estado (reposo | modificado | enviando | error | guardado)`; hoy solo se usa `crear`, el resto queda para las siguientes entregas.
 - Con cambios sin guardar, cerrar la pestaña pide confirmación y un clic en un enlace interno (o **Cancelar**) abre el diálogo «¿Salir sin guardar?».
-- Al guardar, el usuario elige **Guardar y ver detalle** (va a `/forms/{control}/{id}`) o **Guardar y crear otro** (limpia el formulario y deja el foco en el primer campo).
+- Al guardar, el usuario elige **Guardar y volver** (vuelve a la lista, `/forms/{control}`) o **Guardar y crear otro** (limpia el formulario y deja el foco en el primer campo). La excepción es el perfil, que abre su pestaña Permisos (**Guardar y asignar permisos**).
+- La grilla de cada formulario muestra primero los registros más recientes cuando el usuario no ha elegido una columna de orden.
 - Un formulario que la API no habilita conserva el aviso «En migración».
 - Los textos de error de campo del servidor son técnicos (en inglés): la pantalla solo usa los nombres de campo y muestra un mensaje propio.
 
@@ -472,6 +549,7 @@ Todas usan el mismo manejador y el mismo permiso que los servicios REST.
 | `ort_motivoCancelacion`: seis casillas fijas (los seis tipos de siempre), guardado en dos pasos sin transacción, se podía guardar un motivo sin tipos | Casillas según los tipos activos de la empresa, un solo guardado atómico y al menos un tipo obligatorio |
 | `seg_perfil`: nombre de hasta 100 caracteres, sin unicidad, cliente y proveedor a la vez solo se impedía en el navegador, la fila llevaba la empresa de trabajo aunque la tabla no es multiempresa | Nombre de hasta 300, único entre los perfiles activos sin distinguir mayúsculas, cliente y proveedor excluyentes también en el servidor, siempre `eid = '01'` |
 | `ter_tercero`: la sucursal del cliente se creaba en un segundo paso sin transacción (un fallo dejaba el tercero sin sucursal y mostraba otro error), una sucursal para cualquier tipo, NIT único solo entre cuatro tipos y también contra inactivos, tipo «cliente» marcado por defecto | Gancho en la misma transacción (todo o nada), sucursal `NIT-1` solo para clientes, NIT único entre los terceros activos de cualquier tipo, los cinco tipos sin valor por defecto |
+| `cat_catalogo_<tipo>`: maestro e hijo en dos inserts sin transacción (un fallo dejaba un maestro huérfano), el subtipo se filtraba por `?t=` en la pantalla, el código se validaba con SQL concatenado y solo avisaba | Una sola transacción (todo o nada), el subtipo se limita al tipo del formulario en el servidor (400 si es de otro tipo), código de inventario único entre los activos de cualquier tipo con el nombre del elemento existente |
 | Etiquetas y ayudas en archivos `.resx`                        | `_columnas.etiqueta` y `_columnas.ayuda`                                        |
 | Tablas `*_aux`                                                | NEXT no las llena; se eliminarán en el release final de corte                   |
 
