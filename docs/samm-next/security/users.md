@@ -57,7 +57,7 @@ Este documento describe cómo SAMM NEXT **crea un usuario** (`seg_usuario`) en S
 | Aplica recargo     | Sí          | Respuesta explícita Sí/No, sin valor inicial                                                                                     |
 | Sexo               | Sí          | Respuesta explícita Masculino/Femenino, sin valor inicial                                                                        |
 
-3. Pulsar **Guardar y ver detalle** (o **Guardar y crear otro**). El mensaje dice si el correo de invitación salió.
+3. Pulsar **Guardar y volver** (o **Guardar y crear otro**). El mensaje dice si el correo de invitación salió.
 
 «Habilitado» (trabaja en la empresa) y «Acceso activo» (puede iniciar sesión) son campos distintos, pero **un usuario no habilitado no puede tener acceso activo**: esa combinación responde `400` con el error en «Acceso activo». Sin habilitar y sin acceso el usuario se crea sin invitación. El servidor fija por su cuenta `cambiarClave` en encendido, deja la clave vacía y la empresa del usuario es la **empresa de trabajo** de quien lo crea. Enviar `clave`, `cambiarClave`, `eid` u otro campo que no es del formulario responde `400`.
 
