@@ -153,9 +153,18 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.25.0      | El aviso después de guardar dice el número del documento («Documento creado: SOL-16.»)                                                       |
 | BASE DE DATOS | >= 0.25.0      | `_columnas.dependeDeNext`, `doc_subtipoDocumento_bloquearNumeracion`, nueve `lkp_*` y semillas de `doc_documento_solicitud` y `doc_documento_ot` |
 
+:::info **v0.26.0 - Documentos: traslado, alquiler, requisición, orden de compra, entrada, salida, cotización y gasto**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.26.0      | Un gancho por tipo sobre `DocumentoCreateHook` (`DocumentoTypeHooks.cs`) con las reglas propias de cada tipo; el filtro de subtipos por perfil se registra por cada control |
+| SAMM NEXT WEB | >= 0.26.0      | Sin cambios: los ocho formularios salen del motor genérico                                                                                    |
+| BASE DE DATOS | >= 0.26.0      | `lkp_gen_bodega`, `lkp_ter_tercero_proveedor`, `lkp_ter_tercero_transportador`, semillas y etiquetas de los ocho tipos, la acción `crear` del gasto (perfiles 1 y 2) y el informe `scripts/doc-estados-report.sql` ampliado a los tipos 1 a 11 |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0` y para el resto de los documentos el `0.26.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -469,6 +478,26 @@ Crea una **solicitud** (formulario 229, acción `crear` 862; hoy perfiles 2, 3 y
 - **Solicitud.** El texto de la solicitud (`motivoServicio`) es también el nombre del documento (los 300 primeros caracteres van a las columnas de nombre). Obligatorios: subtipo, cliente (solo clientes), sucursal, zona, departamento (los que reciben solicitudes), medio, solicitante, teléfono, dirección y el texto.
 - **OT.** El nombre se genera en el servidor: serial, equipo, sucursal y cliente. Obligatorios: subtipo, cliente, sucursal, equipo, tipo de servicio, departamento, zona, prioridad y coordinador. **Guardia de soporte:** si la sucursal es de soporte y el equipo ya tiene una OT que no está cerrada (`CER`) ni cancelada (`CAN`), es 400 y el mensaje nombra esas OT.
 - **Motor.** Un gancho de creación puede aportar SQL **antes** del insert (`BeforeSql`, aquí el bloqueo de la numeración), responder **403** (`FormHookPreparation.Forbidden`) y devolver el número; un combo puede **depender** de otro campo (`_columnas.dependeDeNext`, `dependsOn` en la definición, `parent` en las opciones y `@p_padre` en el `lkp_`); una fecha obligatoria que se deja vacía se guarda 1900-01-01.
+
+### Documentos: traslado, alquiler, requisición, orden de compra, entrada, salida, cotización y gasto (release 0.26.0, cortes S3 a S7)
+
+Los ocho tipos restantes crean **solo el encabezado básico** con la misma tubería de la solicitud y la OT (subtipo creable directamente y del perfil, número bajo bloqueo, estado inicial, historial, fecha no futura, una sola transacción). No hay ítems, totales (quedan en 0), selector de moneda (`id_moneda` = 1), flujos ni documento padre: son planes posteriores. Necesitan el formulario y la acción `crear` del tipo; las concesiones existentes no se cambian.
+
+| Tipo | Formulario / acción `crear` | Reglas propias |
+| ---- | --------------------------- | -------------- |
+| Traslado | 300 / 869 | Bodega de origen y de destino obligatorias y distintas (400). Sin restricción a «mis bodegas» |
+| Alquiler | 2313 / 2366 | Cliente, prioridad y fecha de compromiso (`fechaSugerida_fh`) obligatorios. `ejecutaDevolucion` se copia del subtipo (no es campo). La fecha de fin es opcional y no puede ser anterior a la de compromiso (400); «mes vencido» empieza en Sí |
+| Requisición | 250 / 864 | El asunto es también el nombre. Solicitante vacío: si el subtipo carga el solicitante se usa el nombre del usuario, si no es 400 |
+| Orden de compra | 290 / 868 | Proveedor, forma y fecha de pago, teléfono y solicitante obligatorios. La fecha de pago no puede ser anterior a la del documento (400) |
+| Entrada | 270 / 866 | El asunto es el nombre. Los subtipos ENT (14) y SAT (15) son de taller (nacen de una OT): 400 aunque tengan flujo directo |
+| Salida | 280 / 867 | Transportador y observaciones obligatorios; las observaciones (300 primeros caracteres) son el nombre. Subtipo SAT (15): 400 |
+| Cotización | 260 / 865 | `version` = 1 y porcentajes / valores A, I, U = 0 son valores fijos; `validez` vacía = 20; `esAIU` Sí/No; asesor entre los usuarios habilitados |
+| Gasto | 2812 / **nueva** `crear` | Solo perfiles 1 y 2. La fecha del documento es ahora y la fecha del gasto (`fecha_ff`) la escribe el usuario; `dias` vacío = 0 |
+
+- **Contactos.** Requisición, cotización, entrada, salida y traslado asocian contactos del cliente (la orden de compra, los del proveedor) con el campo de asociación de la solicitud.
+- **Listas nuevas.** `lkp_gen_bodega` (bodegas activas), `lkp_ter_tercero_proveedor` (`esProveedor = 1`) y `lkp_ter_tercero_transportador` (`esTransportador = 1`). El usuario que recibe, el solicitante del gasto y el asesor ofrecen los usuarios habilitados.
+- **Datos de configuración.** Un subtipo sin fila de flujo directo no aparece en el combo (en la base de pruebas: requisición 3 y 13, entrada 6, devolución 12, remisión 7, solicitud de cotización 9, cotización de proveedor 10, gasto 18 y 19, entre otros). `scripts/doc-estados-report.sql` lo lista junto con los estados vacíos, empatados o de otro tipo y las filas de flujo duplicadas; solo informa, no corrige.
+- **Efecto sobre legacy.** La acción nueva del gasto concede también el formulario 2812 al perfil 2, así que el perfil 2 ve la entrada de menú de gasto del legacy (antes solo el perfil 1).
 
 ### Tipos de campo
 
