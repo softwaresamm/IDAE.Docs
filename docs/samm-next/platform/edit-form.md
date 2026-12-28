@@ -144,9 +144,18 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.24.0      | Mensaje propio de la regla del período en los dos campos del tempario                                                                         |
 | BASE DE DATOS | >= 0.24.0      | `lkp_cat_modoAjusteTempario` y semillas de `cat_catalogo_actividad` y `cat_catalogo_tempario`                                                 |
 
+:::info **v0.25.0 - Documentos: solicitud y OT**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.25.0      | `DocumentoCreateHook` (número, estado inicial, historial, trazabilidad, fecha límite) y un gancho por tipo; SQL previo de un gancho; 403 desde un gancho; combos dependientes (`dependsOn` y `parent`); filtro de opciones asíncrono; el número en la respuesta del alta |
+| SAMM NEXT WEB | >= 0.25.0      | El aviso después de guardar dice el número del documento («Documento creado: SOL-16.»)                                                       |
+| BASE DE DATOS | >= 0.25.0      | `_columnas.dependeDeNext`, `doc_subtipoDocumento_bloquearNumeracion`, nueve `lkp_*` y semillas de `doc_documento_solicitud` y `doc_documento_ot` |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -437,6 +446,29 @@ El release `0.22.0` pertenece a otro cambio; estos tres formularios van en el `0
 - **Valor fijo de un parámetro que no es campo.** Una fila de `_columnas` de la tabla hija con `formNext = 0` y `defectoNext` fija el valor de ese parámetro del `ins_` (`1` / `0`, un número, texto o `NULL`; se convierte al tipo de la columna). Lo usa la actividad para `esNacional`. Sin esa fila, una columna `NOT NULL` que no es campo se escribe con su valor vacío (Sí/No = No, número = 0, texto = vacío).
 - `modoAjuste` es la única lista cuyo valor `0` es una opción real (el combo lo muestra y se guarda `0`, igual que si se deja vacío).
 - Actividad: el legacy ocultaba campos por empresa según `gen_config` módulo `catalogo`, config `CamposActividad`; NEXT los muestra siempre. En las bases revisadas (`sn_roca`, `sn_Moffat`, `sn_basica`, `sn_next_test`) ninguna empresa tiene esa fila.
+
+### Documentos: solicitud y OT (release 0.25.0, cortes S0 a S2)
+
+Crea una **solicitud** (formulario 229, acción `crear` 862; hoy perfiles 2, 3 y 7) o una **OT** (formulario 227, acción 861; perfiles 2 y 7); el perfil 1 pasa. Un documento son dos filas con el mismo id, el maestro `doc_documento` y el hijo `doc_documento.<tipo>`, que escribe `ins_doc_documento_<tipo>` junto con todo lo que sigue en **una sola transacción** (si algo falla no queda nada, ni el contador avanzado). Los demás tipos de documento son cortes posteriores.
+
+| Qué hace el alta | Detalle |
+| ---------------- | ------- |
+| Subtipo | Solo se ofrecen los subtipos del tipo que se pueden crear **directamente** (`doc_flujoDocumento` con origen subtipo 0 y estado 0) y, si el perfil tiene filas en `seg_perfil_subtipoDocumento`, solo esos. Un subtipo no creable directamente es 400; uno de otro perfil es **403** |
+| Número | `<prefijo>-<n>`: `n` es el mayor `consecutivo` de los subtipos activos del mismo tipo y prefijo (comparten un contador), tomado bajo un **bloqueo dentro de la transacción** (`doc_subtipoDocumento_bloquearNumeracion`). Si el contador quedó detrás de los números existentes la creación falla con un error en vez de quedar reintentando como en legacy. La respuesta trae el número (`number`) |
+| Estado inicial | El primer estado del subtipo según el orden del estado; la OT nace en el estado `APR` cuando `ots/aprobarAlCrearOT = 1`. Sin estados, con el primero empatado entre dos estados distintos o sin el estado `APR`, es 400 «configurar los estados» (`scripts/doc-estados-report.sql` lista los subtipos con problemas, sin corregir nada) |
+| Historial | Una fila de `doc_documento_estadoTipoDocumento` con el estado inicial |
+| Fecha | Del llamador, no puede ser futura (400); vacía es ahora |
+| Fecha límite | La escrita, o la calculada con la prioridad: horas del contrato vigente del equipo para esa prioridad, o las de la prioridad, contadas sobre las ventanas de apertura de la estrategia por día de la semana y festivos. Sin prioridad queda en 1900-01-01 |
+| Listas dependientes | Sucursal del cliente, equipo de la sucursal, contrato y contactos del cliente, prioridad del subtipo: el combo ofrece lo del padre elegido (`parent`) y el servidor lo vuelve a comprobar (400 si no pertenece) |
+| Contactos | Campo de asociación hacia `doc_documento_contacto` |
+| Trazabilidad | Si el equipo es un componente (subtipo de catálogo 11), una fila `equ_trazabilidad` (tipo `componenteDocumento`) del equipo y otra de cada equipo en el que está montado |
+| Moneda y totales | `id_moneda` = 1 (pendiente usar la moneda de la empresa), totales 0, fecha de cierre 1900-01-01 |
+| Usuarios | Solo usuarios habilitados (`habilitado = 1`) |
+| Con atributos obligatorios | Si `documentos/crearDocAtributoObligatorio = 1` y el subtipo tiene atributos obligatorios, 400 hasta que exista el corte de atributos |
+
+- **Solicitud.** El texto de la solicitud (`motivoServicio`) es también el nombre del documento (los 300 primeros caracteres van a las columnas de nombre). Obligatorios: subtipo, cliente (solo clientes), sucursal, zona, departamento (los que reciben solicitudes), medio, solicitante, teléfono, dirección y el texto.
+- **OT.** El nombre se genera en el servidor: serial, equipo, sucursal y cliente. Obligatorios: subtipo, cliente, sucursal, equipo, tipo de servicio, departamento, zona, prioridad y coordinador. **Guardia de soporte:** si la sucursal es de soporte y el equipo ya tiene una OT que no está cerrada (`CER`) ni cancelada (`CAN`), es 400 y el mensaje nombra esas OT.
+- **Motor.** Un gancho de creación puede aportar SQL **antes** del insert (`BeforeSql`, aquí el bloqueo de la numeración), responder **403** (`FormHookPreparation.Forbidden`) y devolver el número; un combo puede **depender** de otro campo (`_columnas.dependeDeNext`, `dependsOn` en la definición, `parent` en las opciones y `@p_padre` en el `lkp_`); una fecha obligatoria que se deja vacía se guarda 1900-01-01.
 
 ### Tipos de campo
 
