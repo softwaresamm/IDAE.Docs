@@ -162,9 +162,18 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.26.0      | Sin cambios: los ocho formularios salen del motor genérico                                                                                    |
 | BASE DE DATOS | >= 0.26.0      | `lkp_gen_bodega`, `lkp_ter_tercero_proveedor`, `lkp_ter_tercero_transportador`, semillas y etiquetas de los ocho tipos, la acción `crear` del gasto (perfiles 1 y 2) y el informe `scripts/doc-estados-report.sql` ampliado a los tipos 1 a 11 |
 
+:::info **v0.27.0 - Equipos**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.27.0      | `EquipoCreateHook`: el equipo, su primer ciclo de horómetro y la traza inicial en una sola transacción; serial único entre activos; fechas; nombre generado |
+| SAMM NEXT WEB | >= 0.27.0      | Sugerencias desde la sucursal, el equipo padre y el modelo; la sucursal única se elige sola; el combo muestra una opción que eligió el formulario |
+| BASE DE DATOS | >= 0.27.0      | `lkp_cat_catalogo_equipo_modelo`, `lkp_cat_versionEquipo`, `lkp_equ_estadoEquipo`, `lkp_doc_centroCosto`, propiedades de sugerencia en `lkp_ter_sucursal_cliente` y `lkp_equ_equipo_sucursal`, semilla y etiquetas de `equ_equipo` |
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0` y para el resto de los documentos el `0.26.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0` y para el resto de los documentos el `0.26.0` y para los equipos el `0.27.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -498,6 +507,22 @@ Los ocho tipos restantes crean **solo el encabezado básico** con la misma tuber
 - **Listas nuevas.** `lkp_gen_bodega` (bodegas activas), `lkp_ter_tercero_proveedor` (`esProveedor = 1`) y `lkp_ter_tercero_transportador` (`esTransportador = 1`). El usuario que recibe, el solicitante del gasto y el asesor ofrecen los usuarios habilitados.
 - **Datos de configuración.** Un subtipo sin fila de flujo directo no aparece en el combo (en la base de pruebas: requisición 3 y 13, entrada 6, devolución 12, remisión 7, solicitud de cotización 9, cotización de proveedor 10, gasto 18 y 19, entre otros). `scripts/doc-estados-report.sql` lo lista junto con los estados vacíos, empatados o de otro tipo y las filas de flujo duplicadas; solo informa, no corrige.
 - **Efecto sobre legacy.** La acción nueva del gasto concede también el formulario 2812 al perfil 2, así que el perfil 2 ve la entrada de menú de gasto del legacy (antes solo el perfil 1).
+
+### Equipos (release 0.27.0)
+
+Crea un **equipo** (formulario 94, acción `crear` 836; hoy solo el perfil 2 además del 1, que pasa). En **una sola transacción** se escriben el equipo, su **primer ciclo de horómetro** (`Nciclo` 1, lectura inicial = final = el horómetro escrito) y la **traza inicial** (tipo 7, texto `trazainicial`, fecha = puesta en marcha, o ahora si no se escribe), también cuando el modelo no maneja horómetro (lectura 0). Si algo falla no queda nada.
+
+| Regla | Detalle |
+| ----- | ------- |
+| Serial | Obligatorio y único entre los equipos **activos** de la empresa (uno inactivo no cuenta). El 400 nombra el equipo existente y su cliente |
+| Nombre | Si se deja vacío se genera `[serial][modelo][código de inventario]`, omitiendo las partes vacías; el escrito manda. No hay interruptor «generar nombre»: vacío = generado |
+| Fechas | Puesta en marcha y última lectura no pueden ser futuras; la lectura no puede ser anterior a la puesta en marcha. Sin fecha de lectura, con un modelo con horómetro, se usa ahora |
+| Cliente → sucursal → padre | La sucursal es del cliente y el equipo padre es de la sucursal (400 si no). Un cliente con una sola sucursal la tiene elegida |
+| Según el modelo | Componente (subtipo de catálogo 11): sistema (obligatorio) y equipo padre. Maneja horómetro: horas de garantía, horómetro actual (obligatorio), promedio y fecha de última lectura. Con versiones: la versión es obligatoria y solo se ofrecen las del modelo. Un campo oculto se guarda vacío (0) |
+| Sugerencias | La web copia la zona, el contacto, el teléfono y la ubicación de la sucursal (o del equipo padre) y, del modelo, las horas de garantía y los dos vencimientos (puesta en marcha o hoy + meses de garantía). Son solo sugerencias: se pueden cambiar y el servidor no las aplica |
+| Campos por empresa | Solo metadatos de `_columnas`: el semillero muestra **todos** los campos (centro de costo incluido) y no lee `gen_config`. Una empresa saca un campo del formulario poniendo `_columnas.formNext = 0` en su propia base. El centro de costo es opcional salvo que el `_columnas.requerido` de esa base lo marque |
+
+Fuera de este corte: alquiler (`?e=a`), técnico proveedor automático, duplicar, cambiar estado, modificar serial, «generar serial» y las pestañas del detalle.
 
 ### Tipos de campo
 
