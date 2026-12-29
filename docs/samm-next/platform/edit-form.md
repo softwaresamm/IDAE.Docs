@@ -162,9 +162,38 @@ Este documento describe cómo SAMM NEXT crea registros con un **único formulari
 | SAMM NEXT WEB | >= 0.26.0      | Sin cambios: los ocho formularios salen del motor genérico                                                                                    |
 | BASE DE DATOS | >= 0.26.0      | `lkp_gen_bodega`, `lkp_ter_tercero_proveedor`, `lkp_ter_tercero_transportador`, semillas y etiquetas de los ocho tipos, la acción `crear` del gasto (perfiles 1 y 2) y el informe `scripts/doc-estados-report.sql` ampliado a los tipos 1 a 11 |
 
+:::info **v0.27.0 - Equipos**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.27.0      | `EquipoCreateHook`: el equipo, su primer ciclo de horómetro y la traza inicial en una sola transacción; serial único entre activos; fechas; nombre generado |
+| SAMM NEXT WEB | >= 0.27.0      | Sugerencias desde la sucursal, el equipo padre y el modelo; la sucursal única se elige sola; el combo muestra una opción que eligió el formulario |
+| BASE DE DATOS | >= 0.27.0      | `lkp_cat_catalogo_equipo_modelo`, `lkp_cat_versionEquipo`, `lkp_equ_estadoEquipo`, `lkp_doc_centroCosto`, propiedades de sugerencia en `lkp_ter_sucursal_cliente` y `lkp_equ_equipo_sucursal`, semilla y etiquetas de `equ_equipo` |
+
+:::info **v0.30.0 - Editar, desactivar y reactivar (motor)**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.30.0      | `GET /api/forms/{control}/rows/{id}/values`, `PUT /api/forms/{control}/rows/{id}` (UPDATE generado desde los metadatos, un token de versión bajo bloqueo), vista previa, desactivación y reactivación, `GET rows?state=inactive`, `IFormEditHook` e `IFormDeactivateHook` y cuatro herramientas MCP |
+| SAMM NEXT WEB | >= 0.30.0      | El formulario de alta pasa a ser de alta y edición (valores iniciales, versión, campos bloqueados, opción inactiva marcada, mensaje 409), diálogo de eliminación con vista previa e interruptor «Ver inactivos» con **Reactivar** |
+| BASE DE DATOS | >= 0.30.0      | `_columnas.editableNext`, `_columnas.relacionPadreNext`, `gui_grilla.edicionNext` y sus semillas de prueba (`cat_marca` y `gen_familia` habilitados)  |
+
+:::info **v0.31.0 - Sucursales**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.31.0      | `SucursalCreateHook` y el generador `BranchCode` (también usado por la sucursal predeterminada de un cliente): código jerárquico bajo bloqueo; código libre único |
+| SAMM NEXT WEB | >= 0.31.0      | Padre en árbol que depende del tercero; sugerencias desde el tercero; mensaje del código repetido |
+| BASE DE DATOS | >= 0.31.0      | `lkp_ter_sucursal_padre`, `lkp_seg_usuario_cargo`, propiedades de sugerencia en `lkp_ter_tercero`, semilla y etiquetas de `ter_sucursal` |
+
+Detalle en [Sucursales (crear una sucursal)](./sucursales-crear.md).
+
 ## Requisitos Previos
 
-- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0` y para el resto de los documentos el `0.26.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
+- Aplicar el release `0.7.0` de `IDAE.SAMM.DBObjects` (después del `0.6.0`), para la oleada 1 el `0.8.0`, para la oleada 2a el `0.9.0`, para la oleada 2b el `0.10.0`, para los atributos y campos condicionales el `0.11.0`, para los sistemas (árbol) el `0.12.0` para los motivos de cancelación (asociación) el `0.13.0`, para los perfiles el `0.14.0` para los terceros el `0.15.0`, para las familias el `0.17.0`, para las zonas el `0.18.0` para el repuesto el `0.21.0` y para equipo, producto y otro el `0.23.0` y para actividad y tempario el `0.24.0` y para los documentos (solicitud y OT) el `0.25.0` y para el resto de los documentos el `0.26.0` y para los equipos el `0.27.0` y para editar, desactivar y reactivar el `0.30.0`. Los scripts son idempotentes: una segunda ejecución no cambia nada.
 - El perfil necesita la acción `crear` del formulario (fila tipo 5 bajo el formulario). Un formulario sin esa fila no permite crear a nadie, ni siquiera al perfil 1.
 - Cualquier empresa, padre u hoja, puede crear sus propios registros (la regla de hoja de legacy se eliminó; ver [Contexto de empresa](./company-context.md)).
 
@@ -499,6 +528,83 @@ Los ocho tipos restantes crean **solo el encabezado básico** con la misma tuber
 - **Datos de configuración.** Un subtipo sin fila de flujo directo no aparece en el combo (en la base de pruebas: requisición 3 y 13, entrada 6, devolución 12, remisión 7, solicitud de cotización 9, cotización de proveedor 10, gasto 18 y 19, entre otros). `scripts/doc-estados-report.sql` lo lista junto con los estados vacíos, empatados o de otro tipo y las filas de flujo duplicadas; solo informa, no corrige.
 - **Efecto sobre legacy.** La acción nueva del gasto concede también el formulario 2812 al perfil 2, así que el perfil 2 ve la entrada de menú de gasto del legacy (antes solo el perfil 1).
 
+### Equipos (release 0.27.0)
+
+Crea un **equipo** (formulario 94, acción `crear` 836; hoy solo el perfil 2 además del 1, que pasa). En **una sola transacción** se escriben el equipo, su **primer ciclo de horómetro** (`Nciclo` 1, lectura inicial = final = el horómetro escrito) y la **traza inicial** (tipo 7, texto `trazainicial`, fecha = puesta en marcha, o ahora si no se escribe), también cuando el modelo no maneja horómetro (lectura 0). Si algo falla no queda nada.
+
+| Regla | Detalle |
+| ----- | ------- |
+| Serial | Obligatorio y único entre los equipos **activos** de la empresa (uno inactivo no cuenta). El 400 nombra el equipo existente y su cliente |
+| Nombre | Si se deja vacío se genera `[serial][modelo][código de inventario]`, omitiendo las partes vacías; el escrito manda. No hay interruptor «generar nombre»: vacío = generado |
+| Fechas | Puesta en marcha y última lectura no pueden ser futuras; la lectura no puede ser anterior a la puesta en marcha. Sin fecha de lectura, con un modelo con horómetro, se usa ahora |
+| Cliente → sucursal → padre | La sucursal es del cliente y el equipo padre es de la sucursal (400 si no). Un cliente con una sola sucursal la tiene elegida |
+| Según el modelo | Componente (subtipo de catálogo 11): sistema (obligatorio) y equipo padre. Maneja horómetro: horas de garantía, horómetro actual (obligatorio), promedio y fecha de última lectura. Con versiones: la versión es obligatoria y solo se ofrecen las del modelo. Un campo oculto se guarda vacío (0) |
+| Sugerencias | La web copia la zona, el contacto, el teléfono y la ubicación de la sucursal (o del equipo padre) y, del modelo, las horas de garantía y los dos vencimientos (puesta en marcha o hoy + meses de garantía). Son solo sugerencias: se pueden cambiar y el servidor no las aplica |
+| Campos por empresa | Solo metadatos de `_columnas`: el semillero muestra **todos** los campos (centro de costo incluido) y no lee `gen_config`. Una empresa saca un campo del formulario poniendo `_columnas.formNext = 0` en su propia base. El centro de costo es opcional salvo que el `_columnas.requerido` de esa base lo marque |
+
+Fuera de este corte: alquiler (`?e=a`), técnico proveedor automático, duplicar, cambiar estado, modificar serial, «generar serial» y las pestañas del detalle.
+
+### Editar, desactivar y reactivar (release 0.30.0, motor E0/D0)
+
+Los registros se editan con **el mismo formulario** del alta (los campos que no se pueden cambiar salen de solo lectura) y no se borran nunca: «Eliminar» **desactiva** (`active = 0`, con el procedimiento `act_<tabla>`) y desde «Ver inactivos» se puede **reactivar**. Es un motor genérico dirigido por metadatos: un formulario se habilita con una fila, sin código nuevo. Las reglas de cada familia (zonas, terceros, perfiles, usuarios, equipos, documentos, elementos de catálogo) llegan en sus propias entregas como ganchos; en esta entrega solo están habilitados `cat_marca` (catálogo simple) y `gen_familia` (árbol de código libre).
+
+**Habilitar un formulario.** `gui_grilla.edicionNext = 1` en la fila del formulario (lista blanca de la grilla). `NULL` o `0`: los servicios de edición, desactivación y reactivación responden `404`, incluso al perfil 1. Un formulario con creación propia (`seg_usuario`) nunca pasa por el motor genérico.
+
+**Metadatos nuevos en `_columnas`:**
+
+| Columna | Significado |
+| ------- | ----------- |
+| `editableNext` | `NULL` / `1` = editable. `0` = se escribe solo al crear (login del usuario, `paraCliente` / `paraProveedor` del perfil, subtipo / número / prefijo del documento): la edición lo muestra de solo lectura y el servidor responde `400` si se intenta cambiar |
+| `relacionPadreNext` | JSON con el padre y el tipo (`hijo` o `uso`), por ejemplo `{"padre":"cat_marca","tipo":"uso"}`, declarado en la columna del hijo: un registro **activo** de esa tabla que apunta al padre impide desactivarlo. `hijo` = tiene hijos activos (hay que desactivarlos primero); `uso` = lo usan otros registros. El árbol (llave foránea a la misma tabla) se detecta solo |
+
+**Lectura para editar.** `GET /api/forms/{control}/rows/{id}/values` devuelve `{ id, active, version, values, options }`: los valores guardados tal cual (una llave foránea es el id de su opción, una fecha texto ISO, una asociación la lista de ids activos), y por cada llave foránea con valor la opción actual `{ id, label, inactive, properties }`; `inactive = true` significa que la opción ya no está disponible (el combo la muestra «(inactivo)» y el usuario debe cambiarla). `GET /api/forms/{control}/fields?mode=edit` publica los campos con `locked`. En un árbol, `GET .../options?excludeId={id}` deja fuera el nodo y su subárbol.
+
+**Edición.** `PUT /api/forms/{control}/rows/{id}` con `{ version, values }` envía **todos** los valores editables; un campo opcional vacío se **borra** (el `upd_` legacy no podía). Se valida igual que el alta (obligatorios, longitud, formato, rango, condiciones, llaves foráneas por su `lkp_`, claves únicas **excluyendo al propio registro**) y además:
+
+- el registro debe ser de la empresa de trabajo (si no, `404`) y estar **activo** (inactivo: `409`, motivo `inactive`);
+- la **versión**: el token es el hash SHA-256 de los valores guardados, `fechaModificacion` y `id_usuario_modifico`; se recalcula **bajo bloqueo** (`UPDLOCK, HOLDLOCK`) en el mismo lote que el `UPDATE`. Si alguien guardó antes: `409` con `reason = stale` y la pantalla pide recargar;
+- una llave foránea que apunta a una opción inactiva se rechaza aunque no haya cambiado (`400`): hay que cambiarla;
+- el padre de un árbol no puede ser el propio nodo ni un descendiente (`400`);
+- todo en **una transacción** (el `UPDATE`, la sincronización de asociaciones y el SQL del gancho): si algo falla, no queda nada.
+
+Respuesta `200 { id, version }`. Auditoría: solo `id_usuario_modifico` y `fechaModificacion`.
+
+**Desactivar.** `GET .../rows/{id}/deactivation` (vista previa, no escribe) y `POST .../rows/{id}/deactivate`. Se **bloquea** (`409` con la lista `blockers`) cuando: es un **registro del sistema** (`uid` sin `_`; para `ter_tercero` la lista fija de los ids 0 y 1), tiene **hijos activos** o lo **usan** otros registros activos (relaciones declaradas), o lo impide una regla del gancho de su familia. Repetirlo sobre un registro ya inactivo responde `200` igual. Las filas de las tablas intermedias (asociaciones) se conservan y vuelven al reactivar. **Los formularios de documentos nunca ofrecen desactivar** (`403`): se cancelan por su flujo de estados.
+
+**Reactivar.** `GET .../rows/{id}/reactivation` y `POST .../rows/{id}/reactivate`: `409` (`reason = notReactivable`, `problems`) si una clave única ya la tiene otro registro activo (`duplicateKey`) o si el padre del árbol está inactivo (`parentInactive`). Idempotente.
+
+**Ver inactivos.** `GET /api/forms/{control}/rows?state=inactive` lista los registros desactivados de la empresa (plano, también en una grilla en árbol). Las vistas legacy `view_<tabla>` solo traen los activos, así que la lista sale de la tabla: tiene sus columnas propias; el **texto de las llaves foráneas no está disponible** (`GET grid` informa `inactiveColumns`).
+
+**Permisos** (tabla de reglas de la entrega, solo lo decidido):
+
+| Acción | Permiso | Notas |
+| ------ | ------- | ----- |
+| Leer valores, definición de edición | Formulario + pestaña de edición | `404` para otra empresa |
+| Opciones de un campo | Quien puede **crear** o **editar** (formulario + pestaña + `crear` / `editar`) | |
+| Editar | Formulario + pestaña de edición + `editar` | Sin fila `editar`: nadie (`403`) |
+| Desactivar, reactivar, «Ver inactivos» | Formulario + `eliminar` (nivel formulario, sin la pestaña) | `eliminar` es también el permiso de reactivar; sin fila `eliminar`: nadie (`403`) |
+
+**Pantalla.** En el detalle, la pestaña de edición es el formulario de edición cuando el formulario está habilitado (`form.editEnabled`) y el perfil tiene `editar`; si no, el resumen de solo lectura. **Eliminar** (barra de herramientas del detalle) abre un diálogo con la vista previa: lista qué lo bloquea o confirma; al confirmar vuelve a la lista. En la lista, el interruptor **Ver inactivos** (para quien tiene `eliminar`) muestra los inactivos con el botón **Reactivar** en cada fila.
+
+**Acciones por contexto.** Cada acción vive en un solo lugar y solo se muestra si funciona:
+
+| Dónde | Qué ofrece (solo lo que el perfil tiene **y** el formulario implementa) |
+| ----- | ----------------------------------------------------------------------- |
+| Barra de la lista | Crear. Importar, Exportar e Imprimir **se ocultan** hasta que estén implementados |
+| Columna **Acciones** de cada fila (también en las grillas en árbol y en «Ver inactivos») | Solo lo que abrir el registro no hace: Eliminar como icono con nombre accesible y pista; en «Ver inactivos», Reactivar. Solo con el formulario habilitado (`edicionNext`) y la acción `eliminar` concedida; la columna no se dibuja si el perfil no tiene ninguna. **Sin Editar ni Abrir**: a un registro se entra con la fila (clic, o Enter / Espacio con la fila enfocada; la fila es una parada de tabulación, tiene cursor de mano y resalte al pasar). Abre la pestaña de edición (`?tab=`) si el perfil puede editar y el formulario está habilitado, y el resumen de solo lectura si no. Un clic en las acciones no abre el detalle. En las grillas en árbol Enter abre el registro y las flechas expanden o colapsan |
+| Detalle | Título «Nombre (#id)», «Volver al listado» y, como acciones secundarias del encabezado, los botones propios del formulario (Unificar, Serializar…, «En migración» si no tienen manejador). **Sin Editar** (la pestaña Info Basica ya es el formulario en modo edición cuando el perfil puede editar y el formulario está habilitado; si no, el resumen de solo lectura), sin Duplicar ni Exportar PDF. **Eliminar** no está en el detalle: vive en la fila; solo se conserva uno en el detalle de un formulario **sin listado accesible** |
+
+Eliminar abre el diálogo de confirmación con la vista previa de bloqueos (errores de negocio en el diálogo, no solo en un aviso); los fallos al guardar salen en un bloque `role="alert"` sobre el botón de guardar, y el conflicto de versión (409) ofrece **Recargar**. El título del detalle sale de la primera columna de texto de la grilla que no sea una llave foránea (`id_...`); sin acceso a la fila es el nombre del formulario con el id. Las grillas en árbol (familias, zonas, sistemas) abren el detalle con un clic en la fila: antes no podían abrir un registro, por eso editar una familia «no funcionaba».
+
+**Ganchos para las siguientes entregas.** `IFormEditHook` (`PrepareUpdateAsync` valida y deriva valores antes del `UPDATE`; `BuildUpdate` agrega SQL a la misma transacción) e `IFormDeactivateHook` (`CheckAsync` aporta bloqueos y efectos; `Build` agrega SQL). Usan los mismos `FormHookPreparation` / `FormHookWrite` que el alta, se registran por `Control`. `IFormEditHook` también puede negar la edición por el estado del registro (`StateConflictAsync`: `409`, motivo `stateNotEditable`, antes de mirar los valores). Registrados: `CatalogoEditHook` (seis catálogos) y `DocumentEditStateHook` (solicitud).
+
+**Modelos de equipo y solicitudes (release 0.32.0).** Habilitados `cat_catalogo_equipo` (Modelos de equipo) y `doc_documento_solicitud` (Solicitudes) con `gui_grilla.edicionNext = 1`; el interruptor es **por control**, así que las filas de formulario 229, 421, 422, 438 y 440 de las solicitudes lo comparten (y cada una tiene su propia acción `editar` en el mismo segmento: el perfil edita mientras alguna esté concedida).
+
+- **Modelo de equipo** (elemento de catálogo, maestro + hijo): el código de inventario debe ser único entre los elementos **activos** de la empresa de **cualquier tipo**, excluyendo al propio modelo (`400`, el mensaje nombra al elemento que lo tiene, igual que al crear); el nombre del maestro (`cat_catalogo.catalogo`) se mantiene igual al del hijo, y maestro e hijo se escriben en **una sola transacción**. Desactivar usa `act_cat_catalogo_equipo` (maestro e hijo) y se **bloquea** si lo usan registros activos: equipos (`equ_equipo`), existencias (`cat_catalogo_bodega`), ítems de documentos (`doc_itemDocumento`), detalle de alquiler (`equ_detalleAlquiler`) o listas de precios (`cat_catalogo_listaPrecio`); una relación puede apuntar al maestro (`cat_catalogo`) porque el hijo comparte su id. Otras referencias quedan pendientes en el plan.
+- **Solicitud** (cabecera): solo se edita mientras el **estado actual** del documento tenga `doc_estadoTipoDocumento.editaDocumento = 1`; si no, `409` (`stateNotEditable`). Subtipo, número y prefijo no se escriben nunca (subtipo bloqueado con `editableNext = 0`: `400` si se intenta cambiar); los contactos (asociación) y los combos dependientes (cliente → sucursal → equipo) se leen y se guardan de ida y vuelta. **No se ofrece desactivar** (`403`, sin botón Eliminar). Al guardar, el **nombre del documento** se vuelve a derivar del motivo (`motivoServicio`, cortado a 300 caracteres, en el maestro y en el hijo, como al crear) y una **fecha límite vacía** se calcula desde la prioridad con la misma regla del alta (una escrita por el usuario se respeta; sin prioridad queda «sin fecha»).
+
+**Herramientas MCP.** `security_get_form_row_values` (lectura), `security_update_form_row` (escritura; exige la `version`), `security_deactivate_form_row` y `security_reactivate_form_row` (`dryRun` por defecto en `true` y `confirm = true` junto con `dryRun = false` para escribir). `security_list_form_rows` acepta `state = inactive`.
+
 ### Tipos de campo
 
 `text`, `multiline` (texto largo; conserva saltos de línea; área de texto), `email` (una dirección con formato válido; entrada de correo), `integer`, `decimal`, `money`, `bool`, `date`, `datetime`, `fk` y `association` (varias opciones que se guardan en una tabla intermedia). Un texto es `multiline` o `email` cuando `_columnas.tipoVisual` lo dice. La primera oleada no usa todavía `multiline` ni `email`: quedan listos para las siguientes.
@@ -616,6 +722,6 @@ Todas usan el mismo manejador y el mismo permiso que los servicios REST.
 
 ## Fuera de alcance
 
-- Editar, duplicar y desactivar registros; regla de edición de registros predeterminados.
+- Duplicar registros. Editar y desactivar solo están en el motor y en `cat_marca` y `gen_familia`; las reglas de cada familia (re-prefijar zonas, terceros, perfiles, usuarios, equipos, elementos de catálogo, documentos) y la historia de cambios por campo con el motivo de desactivación son entregas propias.
 - Pantalla de administración de expresiones regulares (hoy se mantienen con DML).
 - Pestañas con grillas hijas, importación y flujos de stock.
