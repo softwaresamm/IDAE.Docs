@@ -11,6 +11,7 @@ Este documento describe cómo pagar una o varias cuotas de uno o varios crédito
 ## Referencias
 
 - [SO-2279: Permitir pagar cuotas de créditos del asociado al registrar movimientos](https://softwaresamm.atlassian.net/browse/SO-2279)
+- [SO-2287: Unificar la creación de movimientos desde el listado con la del asociado](https://softwaresamm.atlassian.net/browse/SO-2287)
 
 ## Información de Versiones
 
@@ -37,6 +38,10 @@ Antes de usar la funcionalidad, asegúrese de tener:
 :::important Importante
 Solo se listan y se pagan los créditos en estado **EN PROCESO**. Un crédito recién creado queda en estado **REGISTRADA** y no aparece para pago: primero debe cambiarse su estado a **EN PROCESO** desde **Cartera y Créditos > Créditos**, con la acción de cambiar estado.
 :::
+
+## Información del Servicio
+
+No aplica para esta funcionalidad.
 
 ## Configuración
 
@@ -69,18 +74,24 @@ El detalle de las columnas y relaciones está en el diccionario de datos: [mov.m
 
 ### Paso 3: Registrar el pago de las cuotas
 
-1. Ingrese a **Cartera y Créditos > Movimientos > Nuevo** desde el asociado (`/movements/new?associateId=<id>`).
-2. Seleccione la **Fecha** del movimiento.
-3. Si aplica, seleccione los **Otros descuentos** a registrar, como hasta ahora.
-4. En la sección **Créditos**, seleccione las cuotas a pagar de cada crédito. Las cuotas se pagan **completas y en orden**:
+1. Ingrese a **Cartera y Créditos > Movimientos** y haga clic en **Nuevo movimiento** (o hágalo desde los movimientos del asociado, que lo trae ya seleccionado).
+2. En **Asociado**, busque y seleccione el asociado por documento o nombre (al menos 3 caracteres). Al seleccionarlo se muestran sus otros descuentos y las cuotas de sus créditos **EN PROCESO**. Si cambia de asociado, el formulario se reinicia con los datos del nuevo asociado.
+3. Seleccione la **Fecha** del movimiento.
+4. Si aplica, seleccione los **Otros descuentos** a registrar, como hasta ahora.
+5. En la sección **Créditos**, seleccione las cuotas a pagar de cada crédito. Las cuotas se pagan **completas y en orden**:
    - al marcar una cuota se marcan también todas las anteriores;
    - al desmarcar una cuota se desmarcan también todas las siguientes.
-5. Si el pago se toma de los ahorros del asociado, active **Pagar con ahorros** en el crédito. La sección muestra los **ahorros disponibles para pagar cuotas** y avisa si no alcanzan.
-6. Presione **Crear**. Los otros descuentos y los pagos de cuotas se guardan en una sola transacción: se guarda todo o nada.
+6. Si el pago se toma de los ahorros del asociado, active **Pagar con ahorros** en el crédito. La sección muestra los **ahorros disponibles para pagar cuotas** y avisa si no alcanzan.
+7. Presione **Crear**. Los otros descuentos y los pagos de cuotas se guardan en una sola transacción: se guarda todo o nada. Al crear o cancelar, la aplicación regresa a los movimientos del asociado seleccionado.
 
 :::tip Consejo
 Se puede registrar solo el pago de cuotas, sin seleccionar otros descuentos.
 :::
+
+## Video
+
+- [Video: Pagar cuotas de créditos desde los movimientos del asociado](https://youtu.be/ROxZ445bNus)
+- [Video: Crear el movimiento desde el listado seleccionando el asociado](https://youtu.be/KBodAPo7MPo)
 
 ## Casos Especiales
 
@@ -143,3 +154,104 @@ Confirme si el movimiento pagó una cuota de crédito (su detalle muestra **Pago
 ### Error al pagar: la cuota ya no está pendiente
 
 Confirme que otra persona no haya pagado la misma cuota mientras se diligenciaba el formulario. Recargue la página para ver las cuotas pendientes actualizadas.
+
+## Errores Conocidos
+
+No aplica para esta funcionalidad.
+
+## QA — Pruebas
+
+### Escenario 1: Créditos EN PROCESO y selección de cuotas en orden
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería ver, al crear un movimiento, los créditos EN PROCESO del asociado con sus cuotas pendientes, y que al seleccionar una cuota queden seleccionadas también las anteriores Para registrar pagos de cuotas completas y en orden.
+
+**Precondiciones:** Asociado con créditos en estado **EN PROCESO** y cuotas pendientes.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Abrir **Nuevo movimiento** y seleccionar el asociado | La sección **Créditos** lista solo los créditos **EN PROCESO** con sus cuotas pendientes y los ahorros disponibles |
+| 2 | Marcar la cuota N° 4 de un crédito | Quedan marcadas también las cuotas N° 1 a N° 3 |
+| 3 | Desmarcar la cuota N° 2 | Se desmarcan también las cuotas siguientes |
+
+### Escenario 2: Actualización del crédito
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería ver, al confirmar el pago, las cuotas en estado PAGADA y el crédito con el saldo de capital, el interés pagado, las cuotas pendientes y las fechas de pago actualizados, y FINALIZADA cuando no queden cuotas Para mantener la cartera del asociado al día.
+
+**Precondiciones:** Pago de cuotas registrado con **Crear**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Revisar la pestaña **Cuotas** del crédito en **Cartera y Créditos > Créditos** | Las cuotas pagadas quedan en estado **PAGADA** |
+| 2 | Revisar el **Detalle** del crédito | Se actualizan el saldo de capital, los intereses pagados, las cuotas pendientes, la próxima cuota y el último pago |
+| 3 | Pagar la última cuota pendiente de un crédito | **El crédito pasa a FINALIZADA** con saldo $ 0 y deja de listarse en **Nuevo movimiento** |
+
+### Escenario 3: Movimientos enlazados a la cuota
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería encontrar, por cada cuota pagada, un movimiento de capital y uno de interés enlazados al crédito y a la cuota Para trazar qué movimiento pagó cada cuota.
+
+**Precondiciones:** Pago de cuotas registrado.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Revisar **Movimientos** del asociado | Por cada cuota hay un movimiento **Cuota Capital (DEBITO)** y uno **Cuota Interes (CREDITO)**, con el número de cuota y el crédito en el concepto y el código del crédito como referencia |
+| 2 | Revisar la cuota con interés $ 0 | Solo se genera el movimiento de capital |
+| 3 | Abrir **Ver detalles** de un movimiento de cuota | Se muestra el bloque **Pago de crédito** con el crédito que pagó |
+
+### Escenario 4: Pago con ahorros
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería poder pagar las cuotas con los ahorros del asociado, y recibir un rechazo cuando los ahorros no alcancen Para usar los ahorros como fuente de pago sin dejarlos en negativo.
+
+**Precondiciones:** Asociado con ahorros disponibles mayores a $ 0.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Marcar cuotas por un total mayor a los ahorros disponibles y activar **Pagar con ahorros** | Se muestra el aviso: *Los ahorros no alcanzan para el traslado* |
+| 2 | Presionar **Crear** | **El pago se rechaza** con el mensaje de validación: *Los ahorros del asociado ($ 345.253) no alcanzan para el traslado de $ 350.508* |
+| 3 | Dejar cuotas por un total menor a los ahorros, con **Pagar con ahorros** activo, y presionar **Crear** | Se registra un **TRASLADO A PRESTAMO (DEBITO)** por cuota, además de los de capital e interés |
+| 4 | Abrir de nuevo **Nuevo movimiento** con el asociado | Los ahorros disponibles se descuentan con el total trasladado |
+
+### Escenario 5: Movimientos de solo lectura
+
+**Criterio de aceptación:** Como auxiliar de cartera Debería ver que los movimientos que pagaron una cuota no se pueden editar ni eliminar Para evitar descuadres entre los movimientos y el estado del crédito.
+
+**Precondiciones:** Pago de cuotas registrado.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Revisar las acciones del listado de **Movimientos** | **Los movimientos que pagaron una cuota solo tienen Ver detalles**; los demás muestran editar y eliminar |
+| 2 | Abrir el detalle de un movimiento de cuota | Se indica: *Este movimiento pagó una cuota y no se puede editar ni eliminar* |
+
+### Escenario 6: Seleccionar el asociado al crear un movimiento desde el listado general
+
+**Criterio de aceptación:** Como usuario de SAFE Debería seleccionar el asociado al crear un movimiento desde el listado general Para registrar sus movimientos sin ir primero al asociado.
+
+**Precondiciones:** Usuario autorizado y asociados registrados.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | En **Cartera y Créditos > Movimientos**, hacer clic en **Nuevo movimiento** | **Se abre el formulario de nuevo movimiento con el campo Asociado** para seleccionarlo primero |
+| 2 | Escribir 2 caracteres en **Asociado** | No se sugieren asociados |
+| 3 | Escribir el documento o el nombre del asociado y seleccionarlo | **El asociado queda seleccionado** sin haber ingresado primero desde el asociado |
+
+### Escenario 7: Otros descuentos y cuotas de créditos del asociado seleccionado
+
+**Criterio de aceptación:** Como usuario de SAFE Debería ver, al seleccionar el asociado, sus otros descuentos y las cuotas de sus créditos en proceso, igual que al ingresar desde el asociado Para tener un único flujo de registro.
+
+**Precondiciones:** Asociado con otros descuentos configurados y un crédito en estado **EN PROCESO**.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Seleccionar el asociado en **Nuevo movimiento** desde el listado general | Se muestran sus **Otros descuentos** y, en **Créditos**, solo sus créditos **EN PROCESO** con las cuotas pendientes |
+| 2 | Ingresar a los movimientos del mismo asociado y hacer clic en **Nuevo movimiento** | **Se muestra el mismo formulario con los mismos descuentos y créditos**, con el asociado ya seleccionado |
+
+### Escenario 8: Cambiar el asociado seleccionado
+
+**Criterio de aceptación:** Como usuario de SAFE Debería poder cambiar el asociado seleccionado y ver actualizados sus descuentos y créditos Para corregir una selección equivocada.
+
+**Precondiciones:** Dos asociados con descuentos o créditos diferentes.
+
+| Paso | Acción | Resultado esperado |
+| ---- | ------ | ------------------ |
+| 1 | Con un asociado seleccionado, marcar un descuento y una cuota | Quedan marcados |
+| 2 | Quitar el asociado y seleccionar otro | **El formulario se reinicia**: no queda nada marcado y se muestran los descuentos, créditos y ahorros disponibles del nuevo asociado |
+| 3 | Hacer clic en **Cancelar** | Se regresa a los movimientos del asociado seleccionado, sin registrar movimientos |
