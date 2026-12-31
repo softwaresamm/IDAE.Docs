@@ -56,7 +56,7 @@ Esta funcionalidad no requiere configuración ni cambios en la base de datos ni 
 
 ## Video
 
-- [Video: Contraer y expandir el menú lateral de SAFE](https://www.youtube.com/watch?v=9RfP5h7zH3k)
+- [Video: Contraer y expandir el menú lateral de SAFE](https://youtu.be/wmg8KT3a-Rg)
 
 ## Casos Especiales
 
