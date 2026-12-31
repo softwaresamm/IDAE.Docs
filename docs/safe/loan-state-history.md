@@ -68,7 +68,7 @@ El detalle de las columnas y relaciones está en el diccionario de datos: [cre.l
 
 ## Video
 
-- [Video: Historial de cambios de estado de los créditos](https://www.youtube.com/watch?v=vIeI5zrnPHE)
+- [Video: Historial de cambios de estado de los créditos](https://www.youtube.com/watch?v=FQ80Khvp3Qo)
 
 ## Casos Especiales
 
