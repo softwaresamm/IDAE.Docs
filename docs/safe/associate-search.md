@@ -55,7 +55,7 @@ En los campos de selección de asociado, escriba al menos **3 caracteres** para 
 
 ## Video
 
-- [Video: Buscar asociados por documento y nombre](https://youtu.be/1gPJ_fYWDZ8)
+- [Video: Buscar asociados por documento y nombre](https://youtu.be/3KQV3XiJG6M)
 
 ## Casos Especiales
 
@@ -108,8 +108,8 @@ No aplica para esta funcionalidad.
 
 | Paso | Acción | Resultado esperado |
 | ---- | ------ | ------------------ |
-| 1 | En **Cartera y Créditos > Créditos > Nuevo**, escribir parte del documento en el campo **Asociado** (ej. `1026250`) | Se listan los asociados cuyo documento contiene el texto escrito |
-| 2 | Escribir parte del nombre en el campo **Asociado** (ej. `juan osorio`) | Se listan los asociados cuyo nombre contiene todas las palabras, en cualquier orden |
+| 1 | En **Cartera y Créditos > Créditos > Nuevo**, escribir parte del documento en el campo **Asociado** | Se listan los asociados cuyo documento contiene el texto escrito |
+| 2 | Escribir parte del nombre en el campo **Asociado** | Se listan los asociados cuyo nombre contiene todas las palabras, en cualquier orden |
 
 ### Escenario 2: Buscador del listado de asociados
 
@@ -119,7 +119,7 @@ No aplica para esta funcionalidad.
 
 | Paso | Acción | Resultado esperado |
 | ---- | ------ | ------------------ |
-| 1 | En **Asociados > Listado**, escribir parte del nombre en el buscador (ej. `buitrago`) | El listado muestra los asociados cuyo nombre contiene el texto |
+| 1 | En **Asociados > Listado**, escribir parte del nombre en el buscador | El listado muestra los asociados cuyo nombre contiene el texto |
 | 2 | Escribir el número de documento en el buscador | El listado muestra al asociado con ese documento |
 
 ### Escenario 3: Mismo comportamiento en los demás buscadores
