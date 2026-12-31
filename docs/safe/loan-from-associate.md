@@ -52,7 +52,7 @@ Esta funcionalidad no requiere configuración ni cambios en la base de datos ni 
 
 ## Video
 
-- [Video: Conservar el asociado al crear un crédito desde sus créditos](https://youtu.be/7u7E_YAgcUw)
+- [Video: Conservar el asociado al crear un crédito desde sus créditos](https://youtu.be/vMZKxtCggGM)
 
 ## Casos Especiales
 
