@@ -123,6 +123,16 @@ Ambas usan el mismo manejador y el mismo permiso que los servicios REST.
 | Se escribía la empresa al ingresar                              | Se elige entre las asignadas; directo si solo hay una                      |
 | Cambio de empresa sin auditoría                                 | Sesión nueva por empresa; la anterior se cierra con el motivo `CompanySwitch` |
 
+## Administrar las empresas
+
+La pantalla Configuración › Seguridad › Empresas (crear, editar el nombre, desactivar con traslado, reactivar y logo por empresa) está en [Empresas](./empresas.md). Lo que cambia para el contexto de empresa:
+
+- Toda empresa nueva es **raíz** y su código es `<licencia>_<id>`; ese código es el `eid` de sus datos. La jerarquía por `gen_empresa.id_empresa` se conserva solo para las jerarquías heredadas (por ejemplo `01` con `T01` y `T02`).
+- Crear una empresa **no asigna** al creador a ella: se asigna desde la pestaña «Empresas» del usuario.
+- Desactivar una empresa traslada sus datos a otra, mueve los usuarios y asignaciones al destino y **cierra las sesiones** abiertas en ella. No se puede desactivar la empresa base ni la empresa en la que trabaja quien desactiva.
+- La API publica el logo de la empresa de trabajo (`GET /api/companies/current/logo`) para el encabezado; la caché de empresas se invalida después de cada alta, edición o traslado.
+- El claim `companyId` del token es el que resuelve la empresa de trabajo por id; no hace falta analizar el código.
+
 ## Fuera de alcance
 
 - Ver los datos de las sucursales desde la empresa padre, catálogos compartidos del padre y «incluir sucursales».

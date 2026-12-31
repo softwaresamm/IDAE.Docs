@@ -6,7 +6,7 @@ release_module: "SAMM NEXT - Plataforma"
 
 # Sucursales (crear una sucursal)
 
-Este documento describe cómo SAMM NEXT **crea una sucursal** de un tercero (`ter_sucursal`) en MAESTROS › Terceros › Sucursal con el [formulario de alta genérico](./edit-form.md): los campos, la sucursal padre por tercero, el **código jerárquico** que genera el servidor y las reglas. Es la primera entrega (crear). Editar la sucursal (incluido recodificar su subárbol), duplicar, unificar, la hoja de vida y las listas de precios son entregas posteriores.
+Este documento describe cómo SAMM NEXT **crea una sucursal** de un tercero (`ter_sucursal`) en MAESTROS › Terceros › Sucursal con el [formulario de alta genérico](./edit-form.md): los campos, la sucursal padre por tercero, el **código jerárquico** que genera el servidor y las reglas. Es la primera entrega (crear). **Editar y desactivar** la sucursal (incluido recodificar su subárbol cuando cambia el padre o el tercero) y las **listas de precios** llegan en el release 0.37.0 y se describen en [Formulario de alta genérico](./edit-form.md) (sección «Sucursales (release 0.37.0)»); el formulario ahora incluye el campo «Listas de precios», también al crear. Duplicar, unificar y la hoja de vida son entregas posteriores.
 
 ## Referencias
 

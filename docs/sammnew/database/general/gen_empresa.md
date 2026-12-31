@@ -23,6 +23,7 @@ Tabla gen_empresa del módulo General / Configuración.
 | codigo | VARCHAR | ✗ | - | - |
 | costoAdministrativoMes | MONEY | ✗ | - | - |
 | id_empresa | INTEGER | ✗ | FK | - |
+| esBase | BIT | ✗ | - | Empresa base (SAMM NEXT, release 0.39.0). Valor por defecto 0 (`DF_gen_empresa_esBase`). Solo una empresa activa puede ser base (índice único filtrado `UX_gen_empresa_esBase`). La empresa base es la fuente de los datos básicos de toda empresa nueva, no cuenta contra el límite de la licencia y no se puede desactivar |
 
 ### Columnas de Auditoría
 
@@ -53,6 +54,9 @@ Todas las tablas incluyen estas columnas estándar:
 
 - Esta tabla forma parte del módulo General / Configuración
 - Nombre real en base de datos: `gen_empresa`
+- **SAMM NEXT (release 0.39.0)**: `codigo` y `uid` de una empresa nueva valen `<licencia>_<id>`; el release normaliza las empresas existentes cuyo `uid` no tenía guion bajo (`DML/104`). Una empresa nueva siempre es raíz (`id_empresa = 0`).
+- Procedimiento nuevo `ins_gen_empresa_datosBase(@p_eid_origen, @p_eid_destino, @p_uid, @p_id_usuario, @p_devolverResumen)`: siembra una empresa nueva con los datos básicos de la empresa base, copiando cada fila de las tablas de la siembra con un id nuevo y reescribiendo las referencias entre ellas. Lo llama la API dentro de la transacción de creación (no abre transacción propia); la empresa destino debe estar vacía en esas tablas (si no, error 50020) y la lista de tablas figura dentro del procedimiento. Detalle funcional en [Empresas](../../../samm-next/platform/empresas.md).
+- Los procedimientos `ins_gen_empresa`, `upd_gen_empresa` y `act_gen_empresa` se recrearon con el mismo cuerpo y con `ANSI_NULLS` y `QUOTED_IDENTIFIER` en `ON`, requisito del índice único filtrado.
 
 ## Ejemplos de Uso
 
