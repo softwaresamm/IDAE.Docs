@@ -70,7 +70,7 @@ El código del tipo de documento es único entre los registros activos. Si inten
 
 ## Video
 
-- [Video: Catálogo de tipos de documento](https://youtu.be/-g0YM6Yec3A)
+- [Video: Catálogo de tipos de documento](https://youtu.be/n1ubT6mRik4)
 
 ## Casos Especiales
 
