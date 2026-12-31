@@ -60,6 +60,22 @@ Agregue `-EnableOpenApi` en ambientes de prueba para tener la documentación int
 Agregue `-WebPublicUrl "https://samm.cliente.com"` (variable `Web__PublicUrl`) para que el correo "Olvidé mi contraseña" lleve el enlace correcto; sin ella la API no envía ese correo.
 :::
 
+#### Carpeta del logo por empresa
+
+Cada empresa puede tener su propio logo (ver [Empresas](./platform/empresas.md)). La API lo guarda como archivo en la carpeta de `Branding__LogoPath`. El parámetro `-LogoPath` de `publish-iis.ps1` la define:
+
+```powershell title="Publicación con carpeta de logos fuera del sitio"
+./deploy/publish-iis.ps1 -Client cliente_x `
+  -ConnectionString "..." -JwtSigningKey "<mínimo 32 caracteres>" `
+  -LogoPath "D:\samm-data\branding"
+```
+
+:::important Importante
+La carpeta de publicación se borra en cada publicación: use una carpeta **fuera** del paquete (como `D:\samm-data\branding`) y dé a la identidad del grupo de aplicaciones de la API permiso de **escritura** sobre ella. Si no se indica `-LogoPath`, la API usa `App_Data/branding` dentro del sitio y los logos se perderían al publicar de nuevo.
+:::
+
+El navegador nunca lee esa carpeta: el logo lo sirve la API con sesión en `GET /api/companies/current/logo`.
+
 ### Paso 2: Compilar la Web
 
 Desde la raíz de `IDAE.SAMM.Web`:

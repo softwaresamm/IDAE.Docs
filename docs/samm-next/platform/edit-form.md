@@ -218,6 +218,17 @@ Detalle en [Sucursales (crear una sucursal)](./sucursales-crear.md).
 | SAMM NEXT WEB | >= 0.38.0      | El botón Eliminar de la fila o del detalle y el interruptor «Ver inactivos» se ofrecen con `deactivateEnabled`; la pestaña de edición muestra el formulario solo con `editEnabled` |
 | BASE DE DATOS | >= 0.38.0      | `Alter_desactivar.sql` (`gui_grilla.desactivarNext`); `DML/103`: `desactivarNext = 1` en 12 formularios y 2 relaciones de uso de un reporte    |
 
+:::info **v0.39.0 - Empresas (`gen_empresa`): gancho de creación con siembra y desactivación dedicada**
+:::
+
+| Aplicación    | Versión Mínima | Descripción                                                                                                                                  |
+| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| SAMM NEXT API | >= 0.39.0      | `GenEmpresaCreateHook`: crea la empresa raíz con código y `uid` `<licencia>_<id>`, valida el límite de licencia y siembra los datos básicos de la empresa base en la misma transacción; `GenEmpresaEditHook` (la empresa base solo la edita el perfil 1) y `GenEmpresaDeactivateHook`, que rechaza la desactivación y la reactivación genéricas (`409`, motivo `useCompanyTransfer`) aunque `edicionNext = 1`: la desactivación tiene su propio servicio con destino |
+| SAMM NEXT WEB | >= 0.39.0      | Formulario de solo el nombre, vista en árbol y diálogo de desactivación con destino y vista previa                                           |
+| BASE DE DATOS | >= 0.39.0      | `DML/106`: metadatos del formulario (solo el nombre), `arbolNext = 1` y `edicionNext = 1` (con `desactivarNext` en NULL)                      |
+
+Detalle en [Empresas](./empresas.md). Es el primer formulario genérico cuyo alta **siembra datos de otras tablas** y cuya desactivación **no usa el motor genérico**: un formulario puede tener `edicionNext = 1` y aun así negar la desactivación genérica con un `IFormDeactivateHook`.
+
 :::info **v0.37.0 - Editar y desactivar sucursales y forma de pago del tercero**
 :::
 

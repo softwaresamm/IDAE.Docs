@@ -71,6 +71,27 @@ docker compose up -d
 
 La API escucha en el puerto interno `8080` y la Web en `3000`; la Web llama a la API por la red interna del compose (`API_URL`).
 
+### Paso 4: Logo por empresa (volumen)
+
+La API guarda el logo de cada empresa como un archivo (ver [Empresas](./platform/empresas.md)). La plantilla `apps/samm.yml` (en `IDAE..Container.Test` e `IDAE..Container.Production`) ya lo configura:
+
+```yaml title="apps/samm.yml: carpeta y volumen del logo"
+services:
+  samm-api:
+    environment:
+      Branding__LogoPath: "/data/branding"
+    volumes:
+      - "samm-branding:/data/branding"
+
+volumes:
+  samm-branding:
+    name: "${SAMM_ENV_NAME}.samm.branding"
+```
+
+- `Branding__LogoPath` apunta a `/data/branding`, que es el volumen con nombre `${SAMM_ENV_NAME}.samm.branding`. Sin volumen, los logos se pierden al volver a desplegar el contenedor.
+- El navegador nunca lee esa carpeta: el logo lo entrega la API en `GET /api/companies/current/logo`, con sesión, y la Web solo lo pide a la API.
+- Para respaldar los logos, incluya el volumen `<entorno>.samm.branding` en el respaldo del ambiente.
+
 ## Casos Especiales
 
 :::note Comportamientos Predefinidos
