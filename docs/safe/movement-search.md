@@ -70,7 +70,7 @@ El listado muestra los movimientos que pagaron cuotas del crédito (cuota capita
 
 ## Video
 
-- [Video: Buscar y filtrar movimientos por crédito en SAFE](https://www.youtube.com/watch?v=SSzce7xb9cU)
+- [Video: Buscar y filtrar movimientos por crédito en SAFE](https://youtu.be/F-HMWssiqsw)
 
 ## Casos Especiales
 
