@@ -784,7 +784,7 @@ Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acc
 | Método y ruta                                      | Descripción                                                                  |
 | -------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `GET /api/forms/{control}/fields?mode=create`      | Campos del formulario de alta (etiqueta, tipo, obligatorio, longitud, regex, ayuda, valor por defecto, `hasLookup`, orden, `visibleIf`, `requiredIf`) |
-| `GET /api/forms/{control}/fields/{campo}/options?q=` | Opciones `{ id, label, properties }` (hasta 200) del combo de un campo, por su procedimiento `lkp_` |
+| `GET /api/forms/{control}/fields/{campo}/options?q=` | Opciones `{ id, label, properties }` (hasta 200) del combo de un campo, por su procedimiento `lkp_`. Con `?id=` devuelve solo esa opción (lista vacía si no está en alcance); `id` no se combina con `q` y debe ser positivo |
 | `POST /api/forms/{control}/rows`                   | Crea el registro. Devuelve `201` con `{ id }`                                |
 
 | Código             | HTTP | Cuándo                                                                               |
@@ -798,7 +798,7 @@ Orden de las verificaciones: `404` (formulario no habilitado) → `403` (sin acc
 | Herramienta                       | Tipo      | Descripción                                                                                     |
 | --------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | `security_get_form_fields`        | Lectura   | Campos del formulario de alta: qué enviar, qué es obligatorio y los límites                      |
-| `security_list_form_field_options`| Lectura   | Opciones (id y texto) de un campo con combo, para elegir el id a enviar                          |
+| `security_list_form_field_options`| Lectura   | Opciones (id y texto) de un campo con combo, para elegir el id a enviar; con `id`, solo esa opción |
 | `security_create_form_row`        | Escritura | Crea un registro. **No es idempotente**: llamarla dos veces crea dos registros. Un campo de asociación se envía como arreglo de ids |
 
 Todas usan el mismo manejador y el mismo permiso que los servicios REST.
